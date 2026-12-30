@@ -1,0 +1,2993 @@
+[
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Section 4.1 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Write a PostgreSQL upsert statement inserting `('SKU-1', 'Laptop', 5, 1200.00)` into `inventory`. If `sku` already exists, atomically add `EXCLUDED.stock` to the existing `stock` (`inventory.stock + EXCLUDED.stock`). Return `sku`, `product_name`, and the updated `stock` using `RETURNING`.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-1', 'Laptop', 5, 1200.00)\n-- add ON CONFLICT ... RETURNING",
+    "referenceSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-1', 'Laptop', 5, 1200.00)\nON CONFLICT (sku)\nDO UPDATE SET stock = inventory.stock + EXCLUDED.stock\nRETURNING sku, product_name, stock;",
+    "editorial": "`INSERT ... ON CONFLICT (sku) DO UPDATE SET stock = inventory.stock + EXCLUDED.stock RETURNING ...` performs an atomic read-modify-write without race conditions or a second round trip!",
+    "hints": [
+      "Use `ON CONFLICT (sku) DO UPDATE SET stock = inventory.stock + EXCLUDED.stock`.",
+      "Append `RETURNING sku, product_name, stock`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Stripe"
+    ],
+    "topicTags": [
+      "ON CONFLICT",
+      "RETURNING"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "Laptop",
+            "15"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "Laptop",
+            "7"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p01",
+    "title": "Atomic Upsert Inventory Stock (ON CONFLICT DO UPDATE + RETURNING)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Section 4.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Insert `('SKU-1', 'Laptop', 99, 999.00)` and `('SKU-9', 'Dock', 12, 180.00)` into `inventory` using `ON CONFLICT (sku) DO NOTHING` so existing SKUs are untouched while new ones are added. Use `RETURNING sku, product_name, stock` to return only newly inserted rows.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-1', 'Laptop', 99, 999.00), ('SKU-9', 'Dock', 12, 180.00)",
+    "referenceSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-1', 'Laptop', 99, 999.00), ('SKU-9', 'Dock', 12, 180.00)\nON CONFLICT (sku) DO NOTHING\nRETURNING sku, product_name, stock;",
+    "editorial": "`ON CONFLICT DO NOTHING` skips conflicting rows cleanly and `RETURNING` emits ONLY the rows actually inserted.",
+    "hints": [
+      "Add `ON CONFLICT (sku) DO NOTHING RETURNING sku, product_name, stock`."
+    ],
+    "companyTags": [
+      "Razorpay",
+      "Stripe"
+    ],
+    "topicTags": [
+      "ON CONFLICT DO NOTHING",
+      "Idempotency"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-9",
+            "Dock",
+            "12"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-9",
+            "Dock",
+            "12"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p02",
+    "title": "Idempotent Insert Ignoring Duplicates (ON CONFLICT DO NOTHING)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Section 4.1 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Atomically decrement `stock` by `3` for `sku = 'SKU-2'` ONLY if `stock >= 3`. Return `sku` and the remaining `stock` via `RETURNING` (if insufficient stock, 0 rows are returned!).",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "UPDATE inventory\nSET stock = stock - 3\nWHERE sku = 'SKU-2'",
+    "referenceSql": "UPDATE inventory\nSET stock = stock - 3\nWHERE sku = 'SKU-2' AND stock >= 3\nRETURNING sku, stock;",
+    "editorial": "Checking `AND stock >= 3` inside the `UPDATE` predicate eliminates TOCTOU (check-then-act) overselling bugs in e-commerce!",
+    "hints": [
+      "Add `AND stock >= 3` to the `WHERE` clause.",
+      "Use `RETURNING sku, stock`."
+    ],
+    "companyTags": [
+      "Flipkart",
+      "Amazon"
+    ],
+    "topicTags": [
+      "Atomic Update",
+      "Overselling Prevention"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-2",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-2",
+            "12"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p03",
+    "title": "Conditional Atomic Stock Reservation (UPDATE ... RETURNING)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Section 4.1 Problems",
+    "difficulty": "EASY",
+    "description": "Reduce `price` by 10% (`ROUND(price * 0.90, 2)`) for all items in `inventory` with `stock >= 5`, and return `sku`, `product_name`, and the new `price` using `RETURNING` (sandbox checks rows order-insensitively).",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "UPDATE inventory\nSET price = ROUND(price * 0.90, 2)",
+    "referenceSql": "UPDATE inventory\nSET price = ROUND(price * 0.90, 2)\nWHERE stock >= 5\nRETURNING sku, product_name, price;",
+    "editorial": "Single set-based bulk `UPDATE ... RETURNING` beats row-by-row application loops by orders of magnitude.",
+    "hints": [
+      "Filter `WHERE stock >= 5` and add `RETURNING sku, product_name, price`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Bulk UPDATE",
+      "RETURNING"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "price"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "Laptop",
+            "1080.00"
+          ],
+          [
+            "SKU-4",
+            "Monitor",
+            "315.00"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "price"
+        ],
+        "expectedRows": [
+          [
+            "SKU-2",
+            "Mouse",
+            "31.50"
+          ],
+          [
+            "SKU-5",
+            "Webcam",
+            "81.00"
+          ]
+        ],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p04",
+    "title": "Bulk Price Discount with RETURNING Audit",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Section 4.1 Problems",
+    "difficulty": "EASY",
+    "description": "Delete all rows from `inventory` where `stock = 0` and return the deleted `sku` and `product_name` using `RETURNING`.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "DELETE FROM inventory\nWHERE stock = 0",
+    "referenceSql": "DELETE FROM inventory\nWHERE stock = 0\nRETURNING sku, product_name;",
+    "editorial": "`DELETE ... RETURNING` lets backend services archive or log deleted records in a single atomic SQL statement.",
+    "hints": [
+      "Add `RETURNING sku, product_name` to the `DELETE`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DELETE RETURNING"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name"
+        ],
+        "expectedRows": [
+          [
+            "SKU-3",
+            "Keyboard"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name"
+        ],
+        "expectedRows": [],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p05",
+    "title": "Purge Zero-Stock SKUs and Return Deleted Rows (DELETE ... RETURNING)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Section 4.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Write a PostgreSQL queue-worker claim query that selects the **single next** `'PENDING'` job from `job_queue` ordered by `priority ASC, created_at ASC`, locking it with `FOR UPDATE SKIP LOCKED`, and atomically updates its `status` to `'PROCESSING'` inside a CTE, returning `job_id`, `job_type`, and `status`.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "WITH next_job AS (\n    SELECT job_id FROM job_queue\n    WHERE status = 'PENDING'\n    ORDER BY priority ASC, created_at ASC\n    LIMIT 1\n    FOR UPDATE SKIP LOCKED\n)\nUPDATE job_queue jq\nSET status = 'PROCESSING'\nFROM next_job nj\nWHERE jq.job_id = nj.job_id\nRETURNING jq.job_id, jq.job_type, jq.status;",
+    "referenceSql": "WITH next_job AS (\n    SELECT job_id\n    FROM job_queue\n    WHERE status = 'PENDING'\n    ORDER BY priority ASC, created_at ASC\n    LIMIT 1\n    FOR UPDATE SKIP LOCKED\n)\nUPDATE job_queue jq\nSET status = 'PROCESSING'\nFROM next_job nj\nWHERE jq.job_id = nj.job_id\nRETURNING jq.job_id, jq.job_type, jq.status;",
+    "editorial": "`FOR UPDATE SKIP LOCKED` is the gold-standard PostgreSQL job-queue pattern: concurrent workers skip already-locked rows instead of blocking each other!",
+    "hints": [
+      "Select 1 pending job with `ORDER BY priority ASC, created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED`.",
+      "Update it via CTE `UPDATE ... FROM next_job RETURNING ...`."
+    ],
+    "companyTags": [
+      "Uber",
+      "Razorpay",
+      "Stripe"
+    ],
+    "topicTags": [
+      "SKIP LOCKED",
+      "Job Queue"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "job_type",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "REPORT",
+            "PROCESSING"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "job_type",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "PAYOUT",
+            "PROCESSING"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p06",
+    "title": "Dequeue Next Highest-Priority Pending Job (FOR UPDATE SKIP LOCKED)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Section 4.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Debit `500.00` from wallet `wallet_id = 1` using **optimistic locking**: update `balance = balance - 500.00` and increment `version = version + 1` ONLY IF `wallet_id = 1`, `version = 1`, and `balance >= 500.00`. Return `wallet_id`, `balance`, and `version` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "UPDATE wallets\nSET balance = balance - 500.00, version = version + 1\nWHERE wallet_id = 1",
+    "referenceSql": "UPDATE wallets\nSET balance = balance - 500.00, version = version + 1\nWHERE wallet_id = 1 AND version = 1 AND balance >= 500.00\nRETURNING wallet_id, balance, version;",
+    "editorial": "Optimistic locking prevents lost updates without holding long locks: if another transaction already incremented `version`, 0 rows are updated and the app retries!",
+    "hints": [
+      "Include `AND version = 1 AND balance >= 500.00` in `WHERE` and increment `version = version + 1`."
+    ],
+    "companyTags": [
+      "Microsoft",
+      "Razorpay",
+      "PayPal"
+    ],
+    "topicTags": [
+      "Optimistic Locking",
+      "Version Column"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "balance",
+          "version"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "4500.00",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "balance",
+          "version"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p07",
+    "title": "Optimistic Locking Balance Debit (Version Check)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Section 4.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "When transferring funds between two wallets, locking rows in inconsistent order causes deadlocks. Write a `SELECT ... FOR UPDATE` query that locks wallets `wallet_id IN (1, 2)` in **ascending `wallet_id` order**, returning `wallet_id`, `owner_name`, and `balance`.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT wallet_id, owner_name, balance\nFROM wallets\nWHERE wallet_id IN (1, 2)",
+    "referenceSql": "SELECT wallet_id, owner_name, balance\nFROM wallets\nWHERE wallet_id IN (1, 2)\nORDER BY wallet_id ASC\nFOR UPDATE;",
+    "editorial": "Always acquire row locks in a consistent canonical order (`ORDER BY wallet_id ASC FOR UPDATE`) so Transaction A (1->2) and Transaction B (2->1) cannot deadlock!",
+    "hints": [
+      "Add `ORDER BY wallet_id ASC FOR UPDATE`."
+    ],
+    "companyTags": [
+      "JPMorgan",
+      "PhonePe",
+      "Stripe"
+    ],
+    "topicTags": [
+      "FOR UPDATE",
+      "Deadlock Prevention"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "5000.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "1200.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p08",
+    "title": "Lock Accounts in Deterministic Order to Prevent Deadlocks",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Section 4.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Attempt to insert a duplicate ledger entry `(99, 1, 'idem-1', -200.00, 'DEBIT', '2024-03-05 10:00:00')` into `ledger_entries`. Use `ON CONFLICT (idempotency_key) DO NOTHING` so duplicate payment retries are safely ignored, returning `entry_id` and `idempotency_key`.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "INSERT INTO ledger_entries (entry_id, wallet_id, idempotency_key, delta, entry_type, created_at)\nVALUES (99, 1, 'idem-1', -200.00, 'DEBIT', '2024-03-05 10:00:00')",
+    "referenceSql": "INSERT INTO ledger_entries (entry_id, wallet_id, idempotency_key, delta, entry_type, created_at)\nVALUES (99, 1, 'idem-1', -200.00, 'DEBIT', '2024-03-05 10:00:00')\nON CONFLICT (idempotency_key) DO NOTHING\nRETURNING entry_id, idempotency_key;",
+    "editorial": "A `UNIQUE` constraint on `idempotency_key` combined with `ON CONFLICT DO NOTHING` ensures a retried HTTP payment request never double-charges a user.",
+    "hints": [
+      "Target `ON CONFLICT (idempotency_key) DO NOTHING RETURNING entry_id, idempotency_key`."
+    ],
+    "companyTags": [
+      "Stripe",
+      "Razorpay",
+      "PayPal"
+    ],
+    "topicTags": [
+      "Idempotency Key"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "entry_id",
+          "idempotency_key"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Priya', 1000.00, 1),\n(2, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 1, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 2, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 2, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "entry_id",
+          "idempotency_key"
+        ],
+        "expectedRows": [
+          [
+            "99",
+            "idem-1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p09",
+    "title": "Idempotent Ledger Entry Insert",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Section 4.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Compare each wallet's stored `balance` against the sum of its `ledger_entries.delta` (`COALESCE(SUM(le.delta), 0)`). Return `wallet_id`, `owner_name`, `balance`, and `ledger_sum` ONLY for wallets where `balance <> ledger_sum` (reconciliation discrepancies!), ordered by `wallet_id` ascending.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT w.wallet_id, w.owner_name, w.balance\nFROM wallets w",
+    "referenceSql": "SELECT w.wallet_id, w.owner_name, w.balance, COALESCE(SUM(le.delta), 0) AS ledger_sum\nFROM wallets w\nLEFT JOIN ledger_entries le ON le.wallet_id = w.wallet_id\nGROUP BY w.wallet_id, w.owner_name, w.balance\nHAVING w.balance <> COALESCE(SUM(le.delta), 0)\nORDER BY w.wallet_id ASC;",
+    "editorial": "Financial backends run periodic ledger reconciliation queries comparing cached account balances against append-only ledger sums to catch concurrency bugs.",
+    "hints": [
+      "`LEFT JOIN ledger_entries`, group by wallet, and compare `HAVING w.balance <> COALESCE(SUM(le.delta), 0)`."
+    ],
+    "companyTags": [
+      "PayPal",
+      "Stripe",
+      "Goldman Sachs"
+    ],
+    "topicTags": [
+      "Ledger Reconciliation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance",
+          "ledger_sum"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "Diya",
+            "1200.00",
+            "1500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance",
+          "ledger_sum"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "Arjun",
+            "2500.00",
+            "2600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p10",
+    "title": "Ledger Reconciliation Audit (Find Wallet Balance Mismatches)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Section 4.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Find all pairs of **overlapping** `'CONFIRMED'` bookings for the same `room_id` (`b1.booking_id < b2.booking_id`). Two bookings overlap when `b1.check_in < b2.check_out AND b2.check_in < b1.check_out` (note: back-to-back checkout on June 7 & check-in on June 7 does NOT overlap!). Return `room_id`, `booking_a` (`b1.booking_id`), and `booking_b` (`b2.booking_id`), ordered by `room_id`, `booking_a`, `booking_b`.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT b1.room_id, b1.booking_id AS booking_a, b2.booking_id AS booking_b\nFROM room_bookings b1",
+    "referenceSql": "SELECT b1.room_id, b1.booking_id AS booking_a, b2.booking_id AS booking_b\nFROM room_bookings b1\nJOIN room_bookings b2\n  ON b1.room_id = b2.room_id\n AND b1.booking_id < b2.booking_id\nWHERE b1.status = 'CONFIRMED'\n  AND b2.status = 'CONFIRMED'\n  AND b1.check_in < b2.check_out\n  AND b2.check_in < b1.check_out\nORDER BY b1.room_id ASC, booking_a ASC, booking_b ASC;",
+    "editorial": "Half-open interval overlap formula `start1 < end2 AND start2 < end1` is an interview classic for hotel, calendar, and meeting-room systems!",
+    "hints": [
+      "Remember to filter BOTH `b1.status = 'CONFIRMED'` and `b2.status = 'CONFIRMED'`.",
+      "Use strict `<` (`b1.check_in < b2.check_out AND b2.check_in < b1.check_out`) so touching intervals don't collide."
+    ],
+    "companyTags": [
+      "Airbnb",
+      "Uber",
+      "Amazon"
+    ],
+    "topicTags": [
+      "Interval Overlap",
+      "Booking Design"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "booking_a",
+          "booking_b"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "1",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "booking_a",
+          "booking_b"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "12",
+            "13"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p11",
+    "title": "Detect Overlapping Confirmed Room Bookings (Double-Booking Bug)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Section 4.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Find all distinct `room_id` values present in `room_bookings` that have **NO** overlapping `'CONFIRMED'` booking for the requested stay `'2024-06-05'` to `'2024-06-08'`. Order by `room_id` ascending.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT DISTINCT r.room_id\nFROM room_bookings r",
+    "referenceSql": "SELECT DISTINCT r.room_id\nFROM room_bookings r\nWHERE NOT EXISTS (\n    SELECT 1 FROM room_bookings b\n    WHERE b.room_id = r.room_id\n      AND b.status = 'CONFIRMED'\n      AND b.check_in < DATE '2024-06-08'\n      AND DATE '2024-06-05' < b.check_out\n)\nORDER BY r.room_id ASC;",
+    "editorial": "Combining `NOT EXISTS` with half-open overlap checks powers real-time availability search.",
+    "hints": [
+      "Check `NOT EXISTS` for any confirmed booking with `check_in < '2024-06-08' AND '2024-06-05' < check_out`."
+    ],
+    "companyTags": [
+      "Uber",
+      "Booking"
+    ],
+    "topicTags": [
+      "Availability Search",
+      "NOT EXISTS"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id"
+        ],
+        "expectedRows": [
+          [
+            "102"
+          ],
+          [
+            "103"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id"
+        ],
+        "expectedRows": [
+          [
+            "201"
+          ],
+          [
+            "202"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p12",
+    "title": "Rooms Available for a Requested Date Range",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Section 4.3 Problems",
+    "difficulty": "EASY",
+    "description": "For each `room_id`, compute total booked nights (`SUM(check_out - check_in)`) across `'CONFIRMED'` bookings only. Return `room_id`, `confirmed_bookings`, and `total_nights`, ordered by `total_nights` descending, `room_id` ascending.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT room_id, COUNT(*) AS confirmed_bookings\nFROM room_bookings",
+    "referenceSql": "SELECT room_id, COUNT(*) AS confirmed_bookings, SUM(check_out - check_in) AS total_nights\nFROM room_bookings\nWHERE status = 'CONFIRMED'\nGROUP BY room_id\nORDER BY total_nights DESC, room_id ASC;",
+    "editorial": "Subtracting `check_out - check_in` on PostgreSQL `DATE` columns yields exact nights stayed.",
+    "hints": [
+      "Filter `status = 'CONFIRMED'` and sum `check_out - check_in`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Date Arithmetic",
+      "Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "confirmed_bookings",
+          "total_nights"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "3",
+            "10"
+          ],
+          [
+            "102",
+            "1",
+            "3"
+          ],
+          [
+            "103",
+            "1",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "confirmed_bookings",
+          "total_nights"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "2",
+            "7"
+          ],
+          [
+            "202",
+            "2",
+            "5"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p13",
+    "title": "Room Occupancy Nights Summary",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Section 4.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Using `ledger_entries`, reconstruct each wallet's running balance after every ledger entry (`running_balance = SUM(delta) OVER (PARTITION BY wallet_id ORDER BY created_at, entry_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`). Return `entry_id`, `wallet_id`, `delta`, and `running_balance`, ordered by `wallet_id` ascending, `created_at` ascending, `entry_id` ascending.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT entry_id, wallet_id, delta FROM ledger_entries",
+    "referenceSql": "SELECT entry_id, wallet_id, delta,\n       SUM(delta) OVER (PARTITION BY wallet_id ORDER BY created_at, entry_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_balance\nFROM ledger_entries\nORDER BY wallet_id ASC, created_at ASC, entry_id ASC;",
+    "editorial": "Append-only ledgers let you replay balance history at any point in time cleanly via a running window sum.",
+    "hints": [
+      "Use `SUM(delta) OVER (PARTITION BY wallet_id ORDER BY created_at, entry_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`."
+    ],
+    "companyTags": [
+      "Stripe",
+      "PhonePe"
+    ],
+    "topicTags": [
+      "Append-Only Ledger",
+      "Running Sum"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "entry_id",
+          "wallet_id",
+          "delta",
+          "running_balance"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "1",
+            "6000.00",
+            "6000.00"
+          ],
+          [
+            "2",
+            "1",
+            "-1000.00",
+            "5000.00"
+          ],
+          [
+            "3",
+            "2",
+            "2000.00",
+            "2000.00"
+          ],
+          [
+            "4",
+            "2",
+            "-500.00",
+            "1500.00"
+          ],
+          [
+            "5",
+            "3",
+            "300.00",
+            "300.00"
+          ],
+          [
+            "6",
+            "3",
+            "-300.00",
+            "0.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "entry_id",
+          "wallet_id",
+          "delta",
+          "running_balance"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "10",
+            "1000.00",
+            "1000.00"
+          ],
+          [
+            "11",
+            "11",
+            "3000.00",
+            "3000.00"
+          ],
+          [
+            "12",
+            "11",
+            "-400.00",
+            "2600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p14",
+    "title": "Wallet Running Ledger Balance Over Time",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Section 4.3 Problems",
+    "difficulty": "EASY",
+    "description": "Group `job_queue` by `job_type` and return `job_type`, `pending_count` (`status = 'PENDING'`), and `highest_priority` (`MIN(priority)` among `'PENDING'` jobs, or `NULL` if none pending). Order by `pending_count` descending, `job_type` ascending.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "SELECT job_type FROM job_queue",
+    "referenceSql": "SELECT job_type,\n       COUNT(*) FILTER (WHERE status = 'PENDING') AS pending_count,\n       MIN(priority) FILTER (WHERE status = 'PENDING') AS highest_priority\nFROM job_queue\nGROUP BY job_type\nORDER BY pending_count DESC, job_type ASC;",
+    "editorial": "PostgreSQL's `FILTER (WHERE ...)` works on ANY aggregate (`MIN`, `MAX`, `SUM`, `COUNT`), making monitoring dashboards super clean.",
+    "hints": [
+      "Use `FILTER (WHERE status = 'PENDING')` on both `COUNT(*)` and `MIN(priority)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "FILTER Clause",
+      "Monitoring"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_type",
+          "pending_count",
+          "highest_priority"
+        ],
+        "expectedRows": [
+          [
+            "EMAIL",
+            "1",
+            "1"
+          ],
+          [
+            "INVOICE",
+            "1",
+            "2"
+          ],
+          [
+            "REPORT",
+            "1",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_type",
+          "pending_count",
+          "highest_priority"
+        ],
+        "expectedRows": [
+          [
+            "PAYOUT",
+            "2",
+            "1"
+          ],
+          [
+            "SMS",
+            "1",
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p15",
+    "title": "Pending Queue Backlog by Job Type",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Section 4.3 Problems",
+    "difficulty": "EASY",
+    "description": "For every wallet in `wallets`, return `wallet_id`, `owner_name`, `total_credits` (`COALESCE(SUM(delta) FILTER (WHERE entry_type = 'CREDIT'), 0)`), and `total_debits` (`COALESCE(SUM(ABS(delta)) FILTER (WHERE entry_type = 'DEBIT'), 0)`), ordered by `wallet_id` ascending.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT w.wallet_id, w.owner_name FROM wallets w",
+    "referenceSql": "SELECT w.wallet_id, w.owner_name,\n       COALESCE(SUM(le.delta) FILTER (WHERE le.entry_type = 'CREDIT'), 0) AS total_credits,\n       COALESCE(SUM(ABS(le.delta)) FILTER (WHERE le.entry_type = 'DEBIT'), 0) AS total_debits\nFROM wallets w\nLEFT JOIN ledger_entries le ON le.wallet_id = w.wallet_id\nGROUP BY w.wallet_id, w.owner_name\nORDER BY w.wallet_id ASC;",
+    "editorial": "`LEFT JOIN` ensures wallets with zero entries still appear with `0` credits/debits.",
+    "hints": [
+      "Use `LEFT JOIN ledger_entries` and `COALESCE(SUM(...) FILTER (WHERE ...), 0)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Ledger Reporting"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "total_credits",
+          "total_debits"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "6000.00",
+            "1000.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "2000.00",
+            "500.00"
+          ],
+          [
+            "3",
+            "Rohan",
+            "300.00",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "total_credits",
+          "total_debits"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "1000.00",
+            "0"
+          ],
+          [
+            "11",
+            "Arjun",
+            "3000.00",
+            "400.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p16",
+    "title": "Total Credits vs Total Debits per Wallet",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Section 4.4 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Use PostgreSQL's idiomatic `DISTINCT ON (wallet_id)` to fetch the **single most recent** ledger entry (`wallet_id`, `entry_id`, `entry_type`, `delta`, `created_at`) for each wallet (tie-break by `entry_id DESC`), ordered by `wallet_id` ascending.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT DISTINCT ON (wallet_id) wallet_id, entry_id, entry_type, delta, created_at\nFROM ledger_entries",
+    "referenceSql": "SELECT DISTINCT ON (wallet_id) wallet_id, entry_id, entry_type, delta, created_at\nFROM ledger_entries\nORDER BY wallet_id ASC, created_at DESC, entry_id DESC;",
+    "editorial": "`DISTINCT ON` is a famous PostgreSQL-only superpower (not in MySQL!) that returns the first row per group according to `ORDER BY`, without needing a `ROW_NUMBER()` CTE.",
+    "hints": [
+      "The leftmost `ORDER BY` expressions MUST match `DISTINCT ON (wallet_id)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DISTINCT ON",
+      "PostgreSQL Idioms"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "entry_id",
+          "entry_type",
+          "delta",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2",
+            "DEBIT",
+            "-1000.00",
+            "2024-03-02 11:00:00"
+          ],
+          [
+            "2",
+            "4",
+            "DEBIT",
+            "-500.00",
+            "2024-03-03 14:00:00"
+          ],
+          [
+            "3",
+            "6",
+            "DEBIT",
+            "-300.00",
+            "2024-03-04 09:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "entry_id",
+          "entry_type",
+          "delta",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "10",
+            "CREDIT",
+            "1000.00",
+            "2024-04-01 10:00:00"
+          ],
+          [
+            "11",
+            "12",
+            "DEBIT",
+            "-400.00",
+            "2024-04-02 12:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p17",
+    "title": "PostgreSQL DISTINCT ON (Latest Ledger Entry per Wallet)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Section 4.4 Problems",
+    "difficulty": "MEDIUM",
+    "description": "PostgreSQL (unlike MySQL!) supports `UPDATE ... RETURNING` inside a CTE! In a single SQL statement, mark all `'PENDING'` jobs of type `'EMAIL'` as `'CANCELLED'` inside a CTE `cancelled`, and return `COUNT(*) AS cancelled_count` from `cancelled`.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "WITH cancelled AS (\n    UPDATE job_queue SET status = 'CANCELLED'\n    WHERE status = 'PENDING' AND job_type = 'EMAIL'\n    RETURNING job_id\n)\nSELECT COUNT(*) AS cancelled_count FROM cancelled;",
+    "referenceSql": "WITH cancelled AS (\n    UPDATE job_queue\n    SET status = 'CANCELLED'\n    WHERE status = 'PENDING' AND job_type = 'EMAIL'\n    RETURNING job_id\n)\nSELECT COUNT(*) AS cancelled_count\nFROM cancelled;",
+    "editorial": "Writable CTEs (`WITH x AS (UPDATE ... RETURNING ...) SELECT ...`) are a powerful PostgreSQL capability for atomic multi-step mutations.",
+    "hints": [
+      "Wrap `UPDATE job_queue SET status = 'CANCELLED' WHERE ... RETURNING job_id` inside a CTE and `SELECT COUNT(*)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Writable CTE",
+      "PostgreSQL"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "cancelled_count"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "cancelled_count"
+        ],
+        "expectedRows": [
+          [
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p18",
+    "title": "PostgreSQL RETURNING Inside a Data-Modifying CTE",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Section 4.4 Problems",
+    "difficulty": "EASY",
+    "description": "Unlike permissive MySQL modes (`ONLY_FULL_GROUP_BY` off), PostgreSQL strictly requires every non-aggregated `SELECT` column to appear in `GROUP BY` (or depend functionally on the PK). Return each `room_id`, `MIN(check_in) AS earliest_checkin`, and `MAX(check_out) AS latest_checkout` across `'CONFIRMED'` bookings, ordered by `room_id` ascending.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT room_id FROM room_bookings",
+    "referenceSql": "SELECT room_id, MIN(check_in) AS earliest_checkin, MAX(check_out) AS latest_checkout\nFROM room_bookings\nWHERE status = 'CONFIRMED'\nGROUP BY room_id\nORDER BY room_id ASC;",
+    "editorial": "PostgreSQL enforces SQL-standard `GROUP BY` correctness so ambiguous non-deterministic columns are caught at parse time.",
+    "hints": [
+      "Group by `room_id` and aggregate `MIN(check_in)` and `MAX(check_out)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Strict GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "earliest_checkin",
+          "latest_checkout"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "2024-06-01",
+            "2024-06-10"
+          ],
+          [
+            "102",
+            "2024-06-01",
+            "2024-06-04"
+          ],
+          [
+            "103",
+            "2024-06-10",
+            "2024-06-12"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "earliest_checkin",
+          "latest_checkout"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "2024-07-01",
+            "2024-07-08"
+          ],
+          [
+            "202",
+            "2024-07-02",
+            "2024-07-06"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p19",
+    "title": "PostgreSQL Strict GROUP BY Compliance",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Section 4.4 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Using PostgreSQL's native `BOOL_OR(...)` aggregate, return each `room_id` along with `has_confirmed` (`BOOL_OR(status = 'CONFIRMED')`) and `has_cancelled` (`BOOL_OR(status = 'CANCELLED')`), ordered by `room_id` ascending.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT room_id FROM room_bookings",
+    "referenceSql": "SELECT room_id,\n       BOOL_OR(status = 'CONFIRMED') AS has_confirmed,\n       BOOL_OR(status = 'CANCELLED') AS has_cancelled\nFROM room_bookings\nGROUP BY room_id\nORDER BY room_id ASC;",
+    "editorial": "PostgreSQL provides true native `BOOLEAN` types and `BOOL_AND` / `BOOL_OR` aggregates (whereas MySQL aliases `BOOL` to `TINYINT(1)`).",
+    "hints": [
+      "Use `BOOL_OR(status = 'CONFIRMED')` and `BOOL_OR(status = 'CANCELLED')`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "BOOL_OR",
+      "PostgreSQL Boolean"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "has_confirmed",
+          "has_cancelled"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "t",
+            "f"
+          ],
+          [
+            "102",
+            "t",
+            "t"
+          ],
+          [
+            "103",
+            "t",
+            "f"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "has_confirmed",
+          "has_cancelled"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "t",
+            "f"
+          ],
+          [
+            "202",
+            "t",
+            "f"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p20",
+    "title": "PostgreSQL Boolean Aggregates (BOOL_AND / BOOL_OR)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Section 4.4 Problems",
+    "difficulty": "EASY",
+    "description": "Remember: PostgreSQL string equality (`=`) is **case-sensitive** by default (unlike MySQL's default case-insensitive collations!). Find all items in `inventory` whose `product_name` matches `'laptop'` or `'mouse'` **case-insensitively**, returning `sku` and `product_name`, ordered by `sku` ascending.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "SELECT sku, product_name FROM inventory",
+    "referenceSql": "SELECT sku, product_name\nFROM inventory\nWHERE LOWER(product_name) IN ('laptop', 'mouse')\nORDER BY sku ASC;",
+    "editorial": "Never assume `product_name = 'laptop'` matches `'Laptop'` in PostgreSQL! Use `LOWER(...)` or `ILIKE` explicitly.",
+    "hints": [
+      "Use `LOWER(product_name) IN ('laptop', 'mouse')`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Case Sensitivity",
+      "PostgreSQL vs MySQL"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "Laptop"
+          ],
+          [
+            "SKU-2",
+            "Mouse"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "Laptop"
+          ],
+          [
+            "SKU-2",
+            "Mouse"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-p21",
+    "title": "PostgreSQL Case-Sensitive String Equality vs ILIKE",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Upsert `('SKU-1', 'Laptop', 10, 1100.00)` into `inventory`: on conflict on `sku`, update `price` to `LEAST(inventory.price, EXCLUDED.price)` and return `sku`, `price` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "INSERT INTO inventory VALUES ('SKU-1', 'Laptop', 10, 1100.00)",
+    "referenceSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-1', 'Laptop', 10, 1100.00)\nON CONFLICT (sku)\nDO UPDATE SET price = LEAST(inventory.price, EXCLUDED.price)\nRETURNING sku, price;",
+    "editorial": "`LEAST(inventory.price, EXCLUDED.price)` ensures price only moves downward atomically.",
+    "hints": [
+      "Use `ON CONFLICT (sku) DO UPDATE SET price = LEAST(inventory.price, EXCLUDED.price) RETURNING sku, price`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ON CONFLICT",
+      "LEAST"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "price"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "1100.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "price"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "1100.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb01",
+    "title": "Upsert Price Only If New Price Is Lower",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "Update all items in `inventory` with `stock = 0` to `stock = 25`, returning `sku`, `product_name`, and `stock` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "UPDATE inventory SET stock = 25 WHERE stock = 0",
+    "referenceSql": "UPDATE inventory SET stock = 25 WHERE stock = 0 RETURNING sku, product_name, stock;",
+    "editorial": "Returns only the items that were actually restocked.",
+    "hints": [
+      "Add `RETURNING sku, product_name, stock`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "UPDATE RETURNING"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-3",
+            "Keyboard",
+            "25"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "stock"
+        ],
+        "expectedRows": [],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb02",
+    "title": "Restock Zero-Stock Items Atomically",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Claim up to **2** `'PENDING'` jobs ordered by `priority ASC, created_at ASC` using `FOR UPDATE SKIP LOCKED`, set their status to `'PROCESSING'`, and return `job_id`, `priority`, and `status`.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "WITH batch AS (\n    SELECT job_id FROM job_queue WHERE status = 'PENDING'\n    ORDER BY priority ASC, created_at ASC LIMIT 2 FOR UPDATE SKIP LOCKED\n)\nUPDATE job_queue jq SET status = 'PROCESSING' FROM batch b WHERE jq.job_id = b.job_id\nRETURNING jq.job_id, jq.priority, jq.status;",
+    "referenceSql": "WITH batch AS (\n    SELECT job_id FROM job_queue\n    WHERE status = 'PENDING'\n    ORDER BY priority ASC, created_at ASC\n    LIMIT 2\n    FOR UPDATE SKIP LOCKED\n)\nUPDATE job_queue jq\nSET status = 'PROCESSING'\nFROM batch b\nWHERE jq.job_id = b.job_id\nRETURNING jq.job_id, jq.priority, jq.status;",
+    "editorial": "Batch claiming with `LIMIT N FOR UPDATE SKIP LOCKED` dramatically improves worker throughput.",
+    "hints": [
+      "Use `LIMIT 2 FOR UPDATE SKIP LOCKED` in the CTE."
+    ],
+    "companyTags": [
+      "Uber",
+      "Razorpay"
+    ],
+    "topicTags": [
+      "SKIP LOCKED",
+      "Batch Claim"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "priority",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "1",
+            "PROCESSING"
+          ],
+          [
+            "4",
+            "1",
+            "PROCESSING"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "priority",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "1",
+            "PROCESSING"
+          ],
+          [
+            "12",
+            "1",
+            "PROCESSING"
+          ]
+        ],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb03",
+    "title": "Claim Up to 2 Pending Jobs Atomically",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Attempt an optimistic update on `wallet_id = 2` expecting `version = 1` (stale!), crediting `100.00` and incrementing `version`. Return `wallet_id`, `balance`, `version` via `RETURNING` (notice it safely returns 0 rows when version doesn't match!).",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "UPDATE wallets SET balance = balance + 100, version = version + 1 WHERE wallet_id = 2 AND version = 1",
+    "referenceSql": "UPDATE wallets\nSET balance = balance + 100.00, version = version + 1\nWHERE wallet_id = 2 AND version = 1\nRETURNING wallet_id, balance, version;",
+    "editorial": "When 0 rows are returned, the backend knows a concurrent write changed `version` first and throws an optimistic lock conflict / retries.",
+    "hints": [
+      "Include `WHERE wallet_id = 2 AND version = 1 RETURNING wallet_id, balance, version`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Optimistic Locking"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "balance",
+          "version"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "balance",
+          "version"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb04",
+    "title": "Fail-Safe Optimistic Update on Stale Version",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Return a single row with a boolean column `has_conflict`: `TRUE` if `room_id = 101` already has any `'CONFIRMED'` booking overlapping `'2024-06-06'` to `'2024-06-09'`, else `FALSE`.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT EXISTS (\n    SELECT 1 FROM room_bookings WHERE room_id = 101\n) AS has_conflict;",
+    "referenceSql": "SELECT EXISTS (\n    SELECT 1 FROM room_bookings\n    WHERE room_id = 101\n      AND status = 'CONFIRMED'\n      AND check_in < DATE '2024-06-09'\n      AND DATE '2024-06-06' < check_out\n) AS has_conflict;",
+    "editorial": "`SELECT EXISTS (...)` short-circuits on the very first conflicting booking found.",
+    "hints": [
+      "Use `SELECT EXISTS (SELECT 1 FROM room_bookings WHERE room_id = 101 AND status = 'CONFIRMED' AND check_in < '2024-06-09' AND '2024-06-06' < check_out) AS has_conflict`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "EXISTS",
+      "Overlap Check"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "has_conflict"
+        ],
+        "expectedRows": [
+          [
+            "t"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "has_conflict"
+        ],
+        "expectedRows": [
+          [
+            "f"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb05",
+    "title": "Check If a Single Proposed Booking Conflicts",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Upsert `('SKU-1', 'Laptop', 20, 1200.00)` into `inventory`: on conflict on `sku`, update `stock = EXCLUDED.stock` ONLY `WHERE EXCLUDED.stock > inventory.stock`. Return `sku` and `stock` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "INSERT INTO inventory VALUES ('SKU-1', 'Laptop', 20, 1200.00)",
+    "referenceSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-1', 'Laptop', 20, 1200.00)\nON CONFLICT (sku)\nDO UPDATE SET stock = EXCLUDED.stock\nWHERE EXCLUDED.stock > inventory.stock\nRETURNING sku, stock;",
+    "editorial": "PostgreSQL's `ON CONFLICT DO UPDATE ... WHERE ...` skips unnecessary writes (and reduces WAL/dead tuples) when the incoming value isn't newer/higher.",
+    "hints": [
+      "Add `WHERE EXCLUDED.stock > inventory.stock` after `DO UPDATE SET`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Conditional Upsert"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "20"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-1",
+            "20"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb06",
+    "title": "Conditional Upsert Only Updating Higher Stock",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `wallet_id`, `owner_name`, and `net_flow` (`SUM(le.delta)`) for wallets whose net ledger flow is strictly positive (`> 0`), ordered by `net_flow` descending, `wallet_id` ascending.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT w.wallet_id, w.owner_name FROM wallets w",
+    "referenceSql": "SELECT w.wallet_id, w.owner_name, SUM(le.delta) AS net_flow\nFROM wallets w\nJOIN ledger_entries le ON le.wallet_id = w.wallet_id\nGROUP BY w.wallet_id, w.owner_name\nHAVING SUM(le.delta) > 0\nORDER BY net_flow DESC, w.wallet_id ASC;",
+    "editorial": "Standard ledger net-flow summary.",
+    "hints": [
+      "Join `wallets` and `ledger_entries` and add `HAVING SUM(le.delta) > 0`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Ledger",
+      "HAVING"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "net_flow"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "5000.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "1500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "net_flow"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "Arjun",
+            "2600.00"
+          ],
+          [
+            "10",
+            "Priya",
+            "1000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb07",
+    "title": "Active Wallets With Positive Net Ledger Flow",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Use PostgreSQL's `DISTINCT ON (room_id)` to return the earliest `'CONFIRMED'` booking (`room_id`, `booking_id`, `guest_name`, `check_in`) for every room, ordered by `room_id` ascending.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT DISTINCT ON (room_id) room_id, booking_id, guest_name, check_in FROM room_bookings",
+    "referenceSql": "SELECT DISTINCT ON (room_id) room_id, booking_id, guest_name, check_in\nFROM room_bookings\nWHERE status = 'CONFIRMED'\nORDER BY room_id ASC, check_in ASC, booking_id ASC;",
+    "editorial": "`DISTINCT ON` picks the top row per `room_id` concisely.",
+    "hints": [
+      "Filter `status = 'CONFIRMED'` and `ORDER BY room_id ASC, check_in ASC, booking_id ASC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DISTINCT ON"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "booking_id",
+          "guest_name",
+          "check_in"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "1",
+            "Aarav",
+            "2024-06-01"
+          ],
+          [
+            "102",
+            "4",
+            "Sneha",
+            "2024-06-01"
+          ],
+          [
+            "103",
+            "6",
+            "Meera",
+            "2024-06-10"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "booking_id",
+          "guest_name",
+          "check_in"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "10",
+            "Priya",
+            "2024-07-01"
+          ],
+          [
+            "202",
+            "12",
+            "Neha",
+            "2024-07-02"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb08",
+    "title": "First Confirmed Booking per Room Using DISTINCT ON",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "Count jobs per `status` in `job_queue` and return `status`, `job_count`, and `oldest_created_at` (`MIN(created_at)`), ordered by `status` ascending.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "SELECT status, COUNT(*) AS job_count FROM job_queue",
+    "referenceSql": "SELECT status, COUNT(*) AS job_count, MIN(created_at) AS oldest_created_at\nFROM job_queue\nGROUP BY status\nORDER BY status ASC;",
+    "editorial": "Tracking `MIN(created_at)` of pending jobs exposes queue lag (oldest unprocessed job age).",
+    "hints": [
+      "Group by `status` and compute `COUNT(*)` and `MIN(created_at)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Queue Monitoring"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "status",
+          "job_count",
+          "oldest_created_at"
+        ],
+        "expectedRows": [
+          [
+            "DONE",
+            "1",
+            "2024-03-01 08:00:00"
+          ],
+          [
+            "PENDING",
+            "3",
+            "2024-03-01 08:02:00"
+          ],
+          [
+            "PROCESSING",
+            "1",
+            "2024-03-01 08:01:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "status",
+          "job_count",
+          "oldest_created_at"
+        ],
+        "expectedRows": [
+          [
+            "PENDING",
+            "3",
+            "2024-04-01 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb09",
+    "title": "Queue Depth Summary by Status",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "Credit `250.00` to `wallet_id = 3` and increment `version` by 1, returning `wallet_id`, `owner_name`, `balance`, and `version` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "UPDATE wallets SET balance = balance + 250.00, version = version + 1 WHERE wallet_id = 3",
+    "referenceSql": "UPDATE wallets\nSET balance = balance + 250.00, version = version + 1\nWHERE wallet_id = 3\nRETURNING wallet_id, owner_name, balance, version;",
+    "editorial": "Relative updates (`balance = balance + 250.00`) prevent lost updates even without explicit version checks.",
+    "hints": [
+      "Use relative arithmetic `balance = balance + 250.00` and `RETURNING`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Atomic Update"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance",
+          "version"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "Rohan",
+            "250.00",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance",
+          "version"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb10",
+    "title": "Safe Atomic Credit With Balance Return",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return a single summary row from `inventory` showing `total_skus`, `low_stock_skus` (`stock <= 5`), and `total_inventory_value` (`SUM(stock * price)`).",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "SELECT COUNT(*) AS total_skus FROM inventory",
+    "referenceSql": "SELECT COUNT(*) AS total_skus,\n       COUNT(*) FILTER (WHERE stock <= 5) AS low_stock_skus,\n       SUM(stock * price) AS total_inventory_value\nFROM inventory;",
+    "editorial": "Combines `FILTER` with inventory valuation.",
+    "hints": [
+      "Use `COUNT(*) FILTER (WHERE stock <= 5)` and `SUM(stock * price)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Inventory Analytics"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_skus",
+          "low_stock_skus",
+          "total_inventory_value"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "2",
+            "14920.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_skus",
+          "low_stock_skus",
+          "total_inventory_value"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "2",
+            "3275.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb11",
+    "title": "Total Inventory Value & Low-Stock SKU Count",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "Insert job `(100, 'WEBHOOK', 'PENDING', 1, '2024-05-01 09:00:00')` into `job_queue` and return `job_id`, `job_type`, and `status` using `RETURNING`.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "INSERT INTO job_queue VALUES (100, 'WEBHOOK', 'PENDING', 1, '2024-05-01 09:00:00')",
+    "referenceSql": "INSERT INTO job_queue (job_id, job_type, status, priority, created_at)\nVALUES (100, 'WEBHOOK', 'PENDING', 1, '2024-05-01 09:00:00')\nRETURNING job_id, job_type, status;",
+    "editorial": "Standard `INSERT ... RETURNING` pattern used in JDBC/Spring services.",
+    "hints": [
+      "Append `RETURNING job_id, job_type, status`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "INSERT RETURNING"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "job_type",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "100",
+            "WEBHOOK",
+            "PENDING"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "job_type",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "100",
+            "WEBHOOK",
+            "PENDING"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb12",
+    "title": "Insert New Job and Return Assigned Row",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For each `room_id`, return `room_id`, `total_bookings`, `cancelled_bookings`, and `cancel_rate_pct` (`ROUND(100.0 * cancelled / total, 2)`), ordered by `room_id` ascending.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT room_id FROM room_bookings",
+    "referenceSql": "SELECT room_id,\n       COUNT(*) AS total_bookings,\n       COUNT(*) FILTER (WHERE status = 'CANCELLED') AS cancelled_bookings,\n       ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'CANCELLED') / COUNT(*), 2) AS cancel_rate_pct\nFROM room_bookings\nGROUP BY room_id\nORDER BY room_id ASC;",
+    "editorial": "Tracks cancellation metrics cleanly per room.",
+    "hints": [
+      "Use `COUNT(*) FILTER (WHERE status = 'CANCELLED')` and `100.0 *`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Conditional Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "total_bookings",
+          "cancelled_bookings",
+          "cancel_rate_pct"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "3",
+            "0",
+            "0.00"
+          ],
+          [
+            "102",
+            "2",
+            "1",
+            "50.00"
+          ],
+          [
+            "103",
+            "1",
+            "0",
+            "0.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "total_bookings",
+          "cancelled_bookings",
+          "cancel_rate_pct"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "2",
+            "0",
+            "0.00"
+          ],
+          [
+            "202",
+            "2",
+            "0",
+            "0.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb13",
+    "title": "Cancelled Booking Rate per Room",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Upsert two rows `('SKU-2', 'Mouse', 10, 40.00)` and `('SKU-8', 'Stand', 6, 75.00)` into `inventory`. On conflict on `sku`, add `EXCLUDED.stock` to existing `stock`. Return `sku` and `stock` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE inventory (\n    sku VARCHAR(20) PRIMARY KEY,\n    product_name VARCHAR(80) NOT NULL,\n    stock INT NOT NULL CHECK (stock >= 0),\n    price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "inventory(sku VARCHAR PK, product_name VARCHAR, stock INT CHECK >= 0, price NUMERIC)",
+    "starterSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-2', 'Mouse', 10, 40.00), ('SKU-8', 'Stand', 6, 75.00)",
+    "referenceSql": "INSERT INTO inventory (sku, product_name, stock, price)\nVALUES ('SKU-2', 'Mouse', 10, 40.00), ('SKU-8', 'Stand', 6, 75.00)\nON CONFLICT (sku)\nDO UPDATE SET stock = inventory.stock + EXCLUDED.stock\nRETURNING sku, stock;",
+    "editorial": "Batch upserts merge existing and new rows in a single atomic statement.",
+    "hints": [
+      "Use `ON CONFLICT (sku) DO UPDATE SET stock = inventory.stock + EXCLUDED.stock RETURNING sku, stock`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Batch Upsert"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 10, 1200.00),\n('SKU-2', 'Mouse', 3, 40.00),\n('SKU-3', 'Keyboard', 0, 120.00),\n('SKU-4', 'Monitor', 8, 350.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-2",
+            "13"
+          ],
+          [
+            "SKU-8",
+            "6"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO inventory VALUES\n('SKU-1', 'Laptop', 2, 1150.00),\n('SKU-2', 'Mouse', 15, 35.00),\n('SKU-5', 'Webcam', 5, 90.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku",
+          "stock"
+        ],
+        "expectedRows": [
+          [
+            "SKU-2",
+            "25"
+          ],
+          [
+            "SKU-8",
+            "6"
+          ]
+        ],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb14",
+    "title": "Multi-Row Upsert From VALUES Table",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s2",
+    "sectionLabel": "Section 4.2 — Row Locking & Concurrency",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Write a `SELECT ... FOR UPDATE` query locking all `'CONFIRMED'` rows for `room_id = 101` ordered by `booking_id ASC`, returning `booking_id`, `check_in`, and `check_out`.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT booking_id, check_in, check_out FROM room_bookings",
+    "referenceSql": "SELECT booking_id, check_in, check_out\nFROM room_bookings\nWHERE room_id = 101 AND status = 'CONFIRMED'\nORDER BY booking_id ASC\nFOR UPDATE;",
+    "editorial": "Locks existing bookings for that room inside a transaction (note: preventing phantom new bookings also requires locking a parent `rooms` row or a PostgreSQL `EXCLUDE USING gist` constraint!).",
+    "hints": [
+      "Filter `room_id = 101 AND status = 'CONFIRMED'`, `ORDER BY booking_id ASC FOR UPDATE`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "FOR UPDATE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "booking_id",
+          "check_in",
+          "check_out"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-06-01",
+            "2024-06-05"
+          ],
+          [
+            "2",
+            "2024-06-04",
+            "2024-06-07"
+          ],
+          [
+            "3",
+            "2024-06-07",
+            "2024-06-10"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "booking_id",
+          "check_in",
+          "check_out"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb15",
+    "title": "Lock Specific Room's Confirmed Bookings Before Insert",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "For each `room_id`, find the maximum number of nights (`max_nights = MAX(check_out - check_in)`) among `'CONFIRMED'` bookings, ordered by `max_nights` descending, `room_id` ascending.",
+    "schemaSql": "CREATE TABLE room_bookings (\n    booking_id INT PRIMARY KEY,\n    room_id INT NOT NULL,\n    guest_name VARCHAR(60) NOT NULL,\n    check_in DATE NOT NULL,\n    check_out DATE NOT NULL,\n    status VARCHAR(20) NOT NULL\n);",
+    "schemaDisplay": "room_bookings(booking_id, room_id, guest_name, check_in, check_out, status)",
+    "starterSql": "SELECT room_id FROM room_bookings",
+    "referenceSql": "SELECT room_id, MAX(check_out - check_in) AS max_nights\nFROM room_bookings\nWHERE status = 'CONFIRMED'\nGROUP BY room_id\nORDER BY max_nights DESC, room_id ASC;",
+    "editorial": "Simple `MAX(check_out - check_in)`.",
+    "hints": [
+      "Filter `status = 'CONFIRMED'` and take `MAX(check_out - check_in)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Date Arithmetic"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(1, 101, 'Aarav', '2024-06-01', '2024-06-05', 'CONFIRMED'),\n(2, 101, 'Diya',  '2024-06-04', '2024-06-07', 'CONFIRMED'),\n(3, 101, 'Rohan', '2024-06-07', '2024-06-10', 'CONFIRMED'),\n(4, 102, 'Sneha', '2024-06-01', '2024-06-04', 'CONFIRMED'),\n(5, 102, 'Kabir', '2024-06-02', '2024-06-03', 'CANCELLED'),\n(6, 103, 'Meera', '2024-06-10', '2024-06-12', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "max_nights"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "4"
+          ],
+          [
+            "102",
+            "3"
+          ],
+          [
+            "103",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO room_bookings VALUES\n(10, 201, 'Priya', '2024-07-01', '2024-07-05', 'CONFIRMED'),\n(11, 201, 'Arjun', '2024-07-05', '2024-07-08', 'CONFIRMED'),\n(12, 202, 'Neha',  '2024-07-02', '2024-07-06', 'CONFIRMED'),\n(13, 202, 'Sid',   '2024-07-03', '2024-07-04', 'CONFIRMED');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "room_id",
+          "max_nights"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "4"
+          ],
+          [
+            "202",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb16",
+    "title": "Longest Single Stay per Room",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s1",
+    "sectionLabel": "Section 4.1 — Upserts & DML RETURNING",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Set `priority = 1` for all `'PENDING'` jobs in `job_queue` whose current `priority > 1`, returning `job_id`, `job_type`, and `priority` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "UPDATE job_queue SET priority = 1 WHERE status = 'PENDING' AND priority > 1",
+    "referenceSql": "UPDATE job_queue\nSET priority = 1\nWHERE status = 'PENDING' AND priority > 1\nRETURNING job_id, job_type, priority;",
+    "editorial": "Filtering `AND priority > 1` avoids rewriting rows that already have `priority = 1` (preventing unnecessary MVCC dead tuples!).",
+    "hints": [
+      "Always include `AND priority > 1` so unchanged rows aren't rewritten!"
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "MVCC Hygiene",
+      "UPDATE RETURNING"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "job_type",
+          "priority"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "INVOICE",
+            "1"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "job_id",
+          "job_type",
+          "priority"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "SMS",
+            "1"
+          ]
+        ],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb17",
+    "title": "Escalate Priority of Old Pending Jobs",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `wallet_id`, `credit_cnt`, and `debit_cnt` from `ledger_entries` grouped by `wallet_id`, ordered by `wallet_id` ascending.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT wallet_id FROM ledger_entries",
+    "referenceSql": "SELECT wallet_id,\n       COUNT(*) FILTER (WHERE entry_type = 'CREDIT') AS credit_cnt,\n       COUNT(*) FILTER (WHERE entry_type = 'DEBIT') AS debit_cnt\nFROM ledger_entries\nGROUP BY wallet_id\nORDER BY wallet_id ASC;",
+    "editorial": "Simple ledger entry breakdown.",
+    "hints": [
+      "Group by `wallet_id` with `FILTER (WHERE entry_type = ...)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Ledger"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "credit_cnt",
+          "debit_cnt"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "2",
+            "1",
+            "1"
+          ],
+          [
+            "3",
+            "1",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "credit_cnt",
+          "debit_cnt"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "1",
+            "0"
+          ],
+          [
+            "11",
+            "1",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb18",
+    "title": "Count Debit & Credit Events per Wallet",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s4",
+    "sectionLabel": "Section 4.4 — PostgreSQL vs MySQL Differences",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Delete all rows from `job_queue` with `status = 'DONE'` inside a CTE `purged`, and return `COUNT(*) AS purged_jobs`.",
+    "schemaSql": "CREATE TABLE job_queue (\n    job_id INT PRIMARY KEY,\n    job_type VARCHAR(40) NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    priority INT NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "job_queue(job_id, job_type, status, priority, created_at)",
+    "starterSql": "WITH purged AS (\n    DELETE FROM job_queue WHERE status = 'DONE' RETURNING job_id\n)\nSELECT COUNT(*) AS purged_jobs FROM purged;",
+    "referenceSql": "WITH purged AS (\n    DELETE FROM job_queue\n    WHERE status = 'DONE'\n    RETURNING job_id\n)\nSELECT COUNT(*) AS purged_jobs\nFROM purged;",
+    "editorial": "Atomic delete-and-count in one PostgreSQL statement.",
+    "hints": [
+      "Use `WITH purged AS (DELETE FROM job_queue WHERE status = 'DONE' RETURNING job_id) SELECT COUNT(*) AS purged_jobs FROM purged`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Writable CTE"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(1, 'EMAIL', 'DONE', 1, '2024-03-01 08:00:00'),\n(2, 'INVOICE', 'PENDING', 2, '2024-03-01 08:05:00'),\n(3, 'EMAIL', 'PENDING', 1, '2024-03-01 08:10:00'),\n(4, 'REPORT', 'PENDING', 1, '2024-03-01 08:02:00'),\n(5, 'EMAIL', 'PROCESSING', 1, '2024-03-01 08:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "purged_jobs"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO job_queue VALUES\n(10, 'SMS', 'PENDING', 3, '2024-04-01 10:00:00'),\n(11, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:05:00'),\n(12, 'PAYOUT', 'PENDING', 1, '2024-04-01 10:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "purged_jobs"
+        ],
+        "expectedRows": [
+          [
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb19",
+    "title": "Delete Completed Jobs Using Writable CTE & Count",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "Chapter 4 Question Bank",
+    "difficulty": "EASY",
+    "description": "List all wallets (`wallet_id`, `owner_name`, `balance`, `status`) where `status` is `'LOW_BALANCE'` if `balance < 1500` else `'HEALTHY'`, ordered by `wallet_id` ascending.",
+    "schemaSql": "CREATE TABLE wallets (\n    wallet_id INT PRIMARY KEY,\n    owner_name VARCHAR(60) NOT NULL,\n    balance NUMERIC(12,2) NOT NULL CHECK (balance >= 0),\n    version INT NOT NULL DEFAULT 1\n);\nCREATE TABLE ledger_entries (\n    entry_id INT PRIMARY KEY,\n    wallet_id INT REFERENCES wallets(wallet_id),\n    idempotency_key VARCHAR(50) UNIQUE,\n    delta NUMERIC(12,2) NOT NULL,\n    entry_type VARCHAR(20) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);",
+    "schemaDisplay": "wallets(wallet_id, owner_name, balance, version)\nledger_entries(entry_id, wallet_id, idempotency_key UNIQUE, delta, entry_type, created_at)",
+    "starterSql": "SELECT wallet_id, owner_name, balance FROM wallets",
+    "referenceSql": "SELECT wallet_id, owner_name, balance,\n       CASE WHEN balance < 1500 THEN 'LOW_BALANCE' ELSE 'HEALTHY' END AS status\nFROM wallets\nORDER BY wallet_id ASC;",
+    "editorial": "Simple risk classification over wallet balances.",
+    "hints": [
+      "Use `CASE WHEN balance < 1500 THEN 'LOW_BALANCE' ELSE 'HEALTHY' END`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "CASE WHEN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(1, 'Aarav', 5000.00, 1),\n(2, 'Diya', 1200.00, 2),\n(3, 'Rohan', 0.00, 1);\nINSERT INTO ledger_entries VALUES\n(1, 1, 'idem-1',  6000.00, 'CREDIT', '2024-03-01 10:00:00'),\n(2, 1, 'idem-2', -1000.00, 'DEBIT',  '2024-03-02 11:00:00'),\n(3, 2, 'idem-3',  2000.00, 'CREDIT', '2024-03-01 09:00:00'),\n(4, 2, 'idem-4',  -500.00, 'DEBIT',  '2024-03-03 14:00:00'),\n(5, 3, 'idem-5',   300.00, 'CREDIT', '2024-03-04 08:00:00'),\n(6, 3, 'idem-6',  -300.00, 'DEBIT',  '2024-03-04 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "5000.00",
+            "HEALTHY"
+          ],
+          [
+            "2",
+            "Diya",
+            "1200.00",
+            "LOW_BALANCE"
+          ],
+          [
+            "3",
+            "Rohan",
+            "0.00",
+            "LOW_BALANCE"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO wallets VALUES\n(10, 'Priya', 1000.00, 1),\n(11, 'Arjun', 2500.00, 3);\nINSERT INTO ledger_entries VALUES\n(10, 10, 'k1', 1000.00, 'CREDIT', '2024-04-01 10:00:00'),\n(11, 11, 'k2', 3000.00, 'CREDIT', '2024-04-01 11:00:00'),\n(12, 11, 'k3', -400.00, 'DEBIT',  '2024-04-02 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "wallet_id",
+          "owner_name",
+          "balance",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "1000.00",
+            "LOW_BALANCE"
+          ],
+          [
+            "11",
+            "Arjun",
+            "2500.00",
+            "HEALTHY"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch4-qb20",
+    "title": "Check Wallet Solvency Against Minimum Reserve",
+    "orderIndex": 0
+  }
+]

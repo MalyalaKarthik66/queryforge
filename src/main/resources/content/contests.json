@@ -1,0 +1,297 @@
+[
+  {
+    "id": "contest-1",
+    "number": 1,
+    "title": "Chapter 1 Mastery Contest \u2014 Foundations, Dates & NULLs",
+    "category": "CHAPTER_CONTEST",
+    "description": "Timed 30-minute contest covering Chapter 1 fundamentals (evaluation order, filtering, dates, integer division, NULL traps) mixed with real OA questions.",
+    "durationMinutes": 30,
+    "problemIds": [
+      "ch1-p04",
+      "ch1-p11",
+      "ch1-p16",
+      "ch7-p01",
+      "ch7-p14",
+      "ch7-p26"
+    ],
+    "targetCompanies": [
+      "Amazon",
+      "TikTok",
+      "Oracle"
+    ]
+  },
+  {
+    "id": "contest-2",
+    "number": 2,
+    "title": "Chapter 2 Mastery Contest \u2014 Joins, Aggregation & CTEs",
+    "category": "CHAPTER_CONTEST",
+    "description": "Timed 35-minute contest combining Chapter 2 join/CTE patterns with reported FAANG & enterprise OA problems.",
+    "durationMinutes": 35,
+    "problemIds": [
+      "ch2-p03",
+      "ch2-p09",
+      "ch2-p19",
+      "ch7-p04",
+      "ch7-p11",
+      "ch7-p31"
+    ],
+    "targetCompanies": [
+      "Meta",
+      "Microsoft",
+      "Infosys"
+    ]
+  },
+  {
+    "id": "contest-3",
+    "number": 3,
+    "title": "Chapter 3 Mastery Contest \u2014 Window Functions & Analytics",
+    "category": "CHAPTER_CONTEST",
+    "description": "Timed 40-minute contest testing ranking, LAG/LEAD, rolling windows, and Gaps & Islands alongside top FAANG window questions.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch3-p03",
+      "ch3-p15",
+      "ch3-p18",
+      "ch7-p02",
+      "ch7-p07",
+      "ch7-p10"
+    ],
+    "targetCompanies": [
+      "Amazon",
+      "Google",
+      "Uber"
+    ]
+  },
+  {
+    "id": "contest-4",
+    "number": 4,
+    "title": "Grand Test I \u2014 Chapters 1 to 3 Combined Assessment",
+    "category": "GRAND_TEST",
+    "description": "Comprehensive 40-minute checkpoint assessment after completing Chapters 1\u20133! Covers NULL logic, multi-table joins, CTEs, and window analytics.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch1-p18",
+      "ch2-p21",
+      "ch3-p20",
+      "ch7-p03",
+      "ch7-p05",
+      "ch7-p18"
+    ],
+    "targetCompanies": [
+      "Google",
+      "Meta",
+      "Stripe"
+    ]
+  },
+  {
+    "id": "contest-5",
+    "number": 5,
+    "title": "Chapter 4 Mastery Contest \u2014 Transactions, Upserts & Schemas",
+    "category": "CHAPTER_CONTEST",
+    "description": "Timed 35-minute backend SQL contest testing ON CONFLICT upserts, FOR UPDATE SKIP LOCKED, booking overlap detection, and SaaS schemas.",
+    "durationMinutes": 35,
+    "problemIds": [
+      "ch4-p01",
+      "ch4-p06",
+      "ch4-p11",
+      "ch7-p20",
+      "ch7-p32"
+    ],
+    "targetCompanies": [
+      "Stripe",
+      "Uber",
+      "ChargeBee"
+    ]
+  },
+  {
+    "id": "contest-6",
+    "number": 6,
+    "title": "Chapter 5 Mastery Contest \u2014 Indexing, SARGability & Keyset",
+    "category": "CHAPTER_CONTEST",
+    "description": "Timed 35-minute optimization contest on SARGable rewrites, partial indexes, mixed-direction keyset pagination, and partition-scoped queries.",
+    "durationMinutes": 35,
+    "problemIds": [
+      "ch5-p01",
+      "ch5-p06",
+      "ch5-p16",
+      "ch5-p18",
+      "ch7-p09"
+    ],
+    "targetCompanies": [
+      "Google",
+      "Meta",
+      "Amazon"
+    ]
+  },
+  {
+    "id": "contest-7",
+    "number": 7,
+    "title": "Chapter 6 Mastery Contest \u2014 Java, JDBC, JPA & Hibernate SQL",
+    "category": "CHAPTER_CONTEST",
+    "description": "Timed 30-minute Java backend SQL contest covering DTO projections, N+1 JOIN FETCH fixes, two-query pagination, and @Version optimistic locking.",
+    "durationMinutes": 30,
+    "problemIds": [
+      "ch6-p03",
+      "ch6-p06",
+      "ch6-p11",
+      "ch6-p16",
+      "ch7-p28"
+    ],
+    "targetCompanies": [
+      "Visa",
+      "Razorpay",
+      "Adobe"
+    ]
+  },
+  {
+    "id": "contest-8",
+    "number": 8,
+    "title": "Grand Test II \u2014 Chapters 4 to 6 Combined Assessment",
+    "category": "GRAND_TEST",
+    "description": "Comprehensive 40-minute production backend SQL checkpoint covering Chapters 4\u20136 (concurrency, keyset pagination, ORM SQL) plus real SDE-2 OA questions.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch4-p10",
+      "ch5-p17",
+      "ch6-p18",
+      "ch7-p22",
+      "ch7-p23",
+      "ch7-p30"
+    ],
+    "targetCompanies": [
+      "PayPal",
+      "Razorpay",
+      "Juspay",
+      "Atlassian"
+    ]
+  },
+  {
+    "id": "contest-9",
+    "number": 9,
+    "title": "FAANG SWE OA Mock #1 \u2014 Amazon & Meta Edition",
+    "category": "PLACEMENT_OA",
+    "description": "40-minute simulated OA modeled after Amazon & Meta SWE rounds (Hyderabad/Bangalore/Global): e-commerce analytics, retention, and window functions.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch2-qb06",
+      "ch3-p21",
+      "ch7-p02",
+      "ch7-p05",
+      "ch7-p06",
+      "ch7-p34"
+    ],
+    "targetCompanies": [
+      "Amazon",
+      "Meta"
+    ]
+  },
+  {
+    "id": "contest-10",
+    "number": 10,
+    "title": "FAANG SWE OA Mock #2 \u2014 Google & Microsoft Edition",
+    "category": "PLACEMENT_OA",
+    "description": "40-minute simulated OA focused on Google & Microsoft SDE SQL rounds: state reconstruction, top-N, relational division, and interval uptime.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch2-p20",
+      "ch3-p23",
+      "ch7-p03",
+      "ch7-p09",
+      "ch7-p11",
+      "ch7-p35"
+    ],
+    "targetCompanies": [
+      "Google",
+      "Microsoft"
+    ]
+  },
+  {
+    "id": "contest-11",
+    "number": 11,
+    "title": "FinTech & Global Banking OA Mock \u2014 JPMorgan, Goldman, Stripe, PayPal",
+    "category": "PLACEMENT_OA",
+    "description": "40-minute FinTech/Investment Bank OA (Hyderabad, Mumbai & Bangalore GCCs): duplicate charges, rolling averages, YoY growth, and ledger audits.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch4-p08",
+      "ch4-p14",
+      "ch7-p17",
+      "ch7-p18",
+      "ch7-p19",
+      "ch7-p21"
+    ],
+    "targetCompanies": [
+      "JPMorgan",
+      "Goldman Sachs",
+      "Stripe",
+      "PayPal"
+    ]
+  },
+  {
+    "id": "contest-12",
+    "number": 12,
+    "title": "India High-Tech OA Mock \u2014 Juspay, Flipkart, PhonePe, Razorpay",
+    "category": "PLACEMENT_OA",
+    "description": "40-minute high-package Indian product unicorn OA (Bangalore & Hyderabad): referral recursion, UPI failure streaks, payment retries, and delivery SLAs.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch4-p03",
+      "ch3-qb14",
+      "ch7-p22",
+      "ch7-p23",
+      "ch7-p24",
+      "ch7-p25"
+    ],
+    "targetCompanies": [
+      "Juspay",
+      "Flipkart",
+      "PhonePe",
+      "Razorpay"
+    ]
+  },
+  {
+    "id": "contest-13",
+    "number": 13,
+    "title": "Product & Enterprise SDE Mock \u2014 Uber, Walmart, Oracle, Atlassian",
+    "category": "PLACEMENT_OA",
+    "description": "40-minute SDE-1/SDE-2 mock spanning Uber trip cancellations, Oracle tree NULL traps, Walmart basket histograms, and Atlassian sprint velocity.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch2-qb05",
+      "ch5-p16",
+      "ch7-p08",
+      "ch7-p26",
+      "ch7-p27",
+      "ch7-p30"
+    ],
+    "targetCompanies": [
+      "Uber",
+      "Walmart",
+      "Oracle",
+      "Atlassian"
+    ]
+  },
+  {
+    "id": "contest-14",
+    "number": 14,
+    "title": "Final Full-Syllabus Placement Championship (40\u201350 LPA Target)",
+    "category": "PLACEMENT_OA",
+    "description": "Final 40-minute capstone mock combining the highest-yield SQL patterns from all 7 chapters to test true interview readiness.",
+    "durationMinutes": 40,
+    "problemIds": [
+      "ch1-p13",
+      "ch2-qb20",
+      "ch3-p19",
+      "ch7-p15",
+      "ch7-p18",
+      "ch7-p33"
+    ],
+    "targetCompanies": [
+      "Amazon",
+      "Google",
+      "Stripe",
+      "Swiggy",
+      "Snapchat"
+    ]
+  }
+]

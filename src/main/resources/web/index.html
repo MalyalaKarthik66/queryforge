@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueryForge | SQL Interview Preparation</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- Pure-Black Terminal Top Navigation Bar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <a class="brand" href="#home" onclick="navigate('home'); return false;">
+                <span class="brand-logo">QF</span>
+                <span class="brand-name">QueryForge</span>
+            </a>
+        </div>
+
+        <nav class="topbar-nav" id="mainNav">
+            <a href="#home" data-route="home" class="nav-link active">Home</a>
+            <a href="#course" data-route="course" class="nav-link">SQL Course</a>
+            <a href="#problems" data-route="problems" class="nav-link">Problems</a>
+            <a href="#contests" data-route="contests" class="nav-link">Contests</a>
+            <a href="#code" data-route="code" class="nav-link">Code</a>
+            <a href="#submissions" data-route="submissions" class="nav-link">Submissions</a>
+        </nav>
+
+        <div class="topbar-right">
+            <button class="pill-btn timetable-trigger" onclick="openTimetableModal()" title="30-Day SQL Study Timetable">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Timetable</span>
+            </button>
+            <div class="progress-chip" id="topProgressChip" title="Overall Course Completion">
+                <span class="dot-emerald"></span>
+                <span id="topProgressText">0 / 320 (0%)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Application Container -->
+    <main id="appRoot" class="app-root">
+        <div class="loading-screen">
+            <div class="spinner"></div>
+            <p>Loading QueryForge...</p>
+        </div>
+    </main>
+
+    <!-- 30-Day Timetable Modal -->
+    <div id="timetableModal" class="modal-overlay hidden" onclick="closeModalIfOverlay(event, 'timetableModal')">
+        <div class="modal-card modal-lg">
+            <div class="modal-header">
+                <div>
+                    <h2>30-Day SQL Master Timetable</h2>
+                    <p class="muted-text">All 7 chapters &amp; 14 contests finish by Day 26 &bull; Days 27&ndash;30 reserved for Final Revision</p>
+                </div>
+                <button class="modal-close" onclick="closeModal('timetableModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="timetableModalBody">
+                <div class="muted-text">Loading timetable...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submission Verdict Modal -->
+    <div id="verdictModal" class="modal-overlay hidden" onclick="closeModalIfOverlay(event, 'verdictModal')">
+        <div class="modal-card modal-lg">
+            <div class="modal-header">
+                <h2>Submission Result</h2>
+                <button class="modal-close" onclick="closeModal('verdictModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="verdictModalBody"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="/markdown.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>

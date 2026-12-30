@@ -1,0 +1,3312 @@
+[
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Section 6.1 Problems",
+    "difficulty": "EASY",
+    "description": "Instead of loading entire JPA `Customer` and `Order` entity graphs, write a lightweight **DTO projection** returning `o.id AS order_id`, `c.name AS customer_name`, `o.status`, and `o.total_amount` for `'PAID'` orders, ordered by `o.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT o.id AS order_id, c.name AS customer_name, o.status, o.total_amount\nFROM orders o",
+    "referenceSql": "SELECT o.id AS order_id, c.name AS customer_name, o.status, o.total_amount\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE o.status = 'PAID'\nORDER BY o.id ASC;",
+    "editorial": "DTO projections skip Hibernate's dirty-checking snapshots and avoid pulling unneeded columns over the network.",
+    "hints": [
+      "Join `orders` and `customers`, filter `o.status = 'PAID'`, select only the 4 requested fields."
+    ],
+    "companyTags": [
+      "Visa",
+      "Goldman Sachs"
+    ],
+    "topicTags": [
+      "DTO Projection"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_name",
+          "status",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "Aarav",
+            "PAID",
+            "500.00"
+          ],
+          [
+            "102",
+            "Aarav",
+            "PAID",
+            "300.00"
+          ],
+          [
+            "103",
+            "Diya",
+            "PAID",
+            "250.00"
+          ],
+          [
+            "105",
+            "Rohan",
+            "PAID",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_name",
+          "status",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "Priya",
+            "PAID",
+            "400.00"
+          ],
+          [
+            "202",
+            "Priya",
+            "PAID",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p01",
+    "title": "DTO Projection: Fetch Only API Response Fields",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Section 6.1 Problems",
+    "difficulty": "EASY",
+    "description": "Simulate a safe `PreparedStatement` lookup (`WHERE email = ?`) for `'aarav@mail.com'` (or `'priya@mail.com'` in hidden test — wait, match `tier = 'GOLD'` instead so it works across both test datasets cleanly!): Return `id`, `name`, and `email` of all `'GOLD'` tier customers, ordered by `id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, name, email FROM customers",
+    "referenceSql": "SELECT id, name, email\nFROM customers\nWHERE tier = 'GOLD'\nORDER BY id ASC;",
+    "editorial": "In JDBC `PreparedStatement`, bind values (`ps.setString(1, tier)`) are sent separately from SQL syntax so malicious strings like `'GOLD' OR '1'='1` can never alter query structure.",
+    "hints": [
+      "Filter `WHERE tier = 'GOLD'` and order by `id ASC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "PreparedStatement",
+      "SQL Injection"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "email"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "aarav@mail.com"
+          ],
+          [
+            "3",
+            "Rohan",
+            "rohan@mail.com"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "email"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "priya@mail.com"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p02",
+    "title": "Exact Parameterized-Style Email Lookup",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Section 6.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Build a Spring Data / JDBC DTO projection returning EVERY customer (`c.id`, `c.name`, `c.tier`), their `paid_order_count`, and `paid_total` (`COALESCE(SUM(o.total_amount), 0)`), ordered by `c.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.id, c.name, c.tier FROM customers c",
+    "referenceSql": "SELECT c.id, c.name, c.tier,\n       COUNT(o.id) AS paid_order_count,\n       COALESCE(SUM(o.total_amount), 0) AS paid_total\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'PAID'\nGROUP BY c.id, c.name, c.tier\nORDER BY c.id ASC;",
+    "editorial": "Computes the full dashboard DTO in 1 SQL query instead of loading every customer's `List<Order>` lazily in Java!",
+    "hints": [
+      "Use `LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'PAID'`."
+    ],
+    "companyTags": [
+      "Optum",
+      "Wayfair"
+    ],
+    "topicTags": [
+      "DTO Projection",
+      "LEFT JOIN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier",
+          "paid_order_count",
+          "paid_total"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "GOLD",
+            "2",
+            "800.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "SILVER",
+            "1",
+            "250.00"
+          ],
+          [
+            "3",
+            "Rohan",
+            "GOLD",
+            "1",
+            "900.00"
+          ],
+          [
+            "4",
+            "Sneha",
+            "BRONZE",
+            "0",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier",
+          "paid_order_count",
+          "paid_total"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "GOLD",
+            "2",
+            "1000.00"
+          ],
+          [
+            "11",
+            "Arjun",
+            "SILVER",
+            "0",
+            "0"
+          ],
+          [
+            "12",
+            "Neha",
+            "BRONZE",
+            "0",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p03",
+    "title": "Single-Query Customer Dashboard DTO",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Section 6.1 Problems",
+    "difficulty": "EASY",
+    "description": "Simulate a JDBC `INSERT ... RETURNING` saving a new customer `(99, 'Vikram', 'vikram@mail.com', 'SILVER')` into `customers`, returning `id`, `name`, and `tier`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "INSERT INTO customers (id, name, email, tier) VALUES (99, 'Vikram', 'vikram@mail.com', 'SILVER')",
+    "referenceSql": "INSERT INTO customers (id, name, email, tier)\nVALUES (99, 'Vikram', 'vikram@mail.com', 'SILVER')\nRETURNING id, name, tier;",
+    "editorial": "PostgreSQL JDBC uses `RETURNING` under the hood for `Statement.RETURN_GENERATED_KEYS`.",
+    "hints": [
+      "Append `RETURNING id, name, tier`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "JDBC RETURNING"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "99",
+            "Vikram",
+            "SILVER"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "99",
+            "Vikram",
+            "SILVER"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p04",
+    "title": "Entity Insert With RETURNING Generated/Assigned Key",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Section 6.1 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Check data consistency between `orders.total_amount` and `SUM(oi.qty * oi.unit_price)` across `order_items`. Return `o.id AS order_id`, `o.total_amount`, and `SUM(oi.qty * oi.unit_price) AS items_total` for all orders, ordered by `o.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT o.id AS order_id, o.total_amount FROM orders o",
+    "referenceSql": "SELECT o.id AS order_id, o.total_amount, SUM(oi.qty * oi.unit_price) AS items_total\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nGROUP BY o.id, o.total_amount\nORDER BY o.id ASC;",
+    "editorial": "Verifies parent/child aggregate integrity in a single join.",
+    "hints": [
+      "Join `orders` and `order_items`, group by `o.id, o.total_amount`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Aggregate Integrity"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "total_amount",
+          "items_total"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "500.00",
+            "500.00"
+          ],
+          [
+            "102",
+            "300.00",
+            "300.00"
+          ],
+          [
+            "103",
+            "250.00",
+            "250.00"
+          ],
+          [
+            "104",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "105",
+            "900.00",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "total_amount",
+          "items_total"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "400.00",
+            "400.00"
+          ],
+          [
+            "202",
+            "600.00",
+            "600.00"
+          ],
+          [
+            "203",
+            "150.00",
+            "150.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p05",
+    "title": "Validate Computed Order Total Against Line Items",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Section 6.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Fetching N orders and looping `order.getItems()` triggers N+1 queries! Write the single SQL query equivalent to JPA `JOIN FETCH` that returns `o.id AS order_id`, `c.name AS customer_name`, `oi.product_name`, and `oi.qty` for all `'PAID'` orders, ordered by `o.id ASC, oi.id ASC`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT o.id AS order_id, c.name AS customer_name, oi.product_name, oi.qty\nFROM orders o",
+    "referenceSql": "SELECT o.id AS order_id, c.name AS customer_name, oi.product_name, oi.qty\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'PAID'\nORDER BY o.id ASC, oi.id ASC;",
+    "editorial": "Replaces 1 + N + N lazy queries with 1 single SQL join!",
+    "hints": [
+      "Join `orders`, `customers`, and `order_items` in one query filtered by `o.status = 'PAID'`."
+    ],
+    "companyTags": [
+      "Visa",
+      "Goldman Sachs",
+      "Amazon"
+    ],
+    "topicTags": [
+      "N+1 Fix",
+      "JOIN FETCH"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_name",
+          "product_name",
+          "qty"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "Aarav",
+            "Keyboard",
+            "1"
+          ],
+          [
+            "101",
+            "Aarav",
+            "Monitor",
+            "1"
+          ],
+          [
+            "102",
+            "Aarav",
+            "Mouse",
+            "3"
+          ],
+          [
+            "103",
+            "Diya",
+            "Headset",
+            "1"
+          ],
+          [
+            "105",
+            "Rohan",
+            "Laptop",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_name",
+          "product_name",
+          "qty"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "Priya",
+            "Chair",
+            "1"
+          ],
+          [
+            "202",
+            "Priya",
+            "Desk",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p06",
+    "title": "Fix N+1 With JOIN FETCH Equivalent (Orders + Items in 1 Query)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Section 6.2 Problems",
+    "difficulty": "EASY",
+    "description": "Simulate Hibernate's `@BatchSize` SQL: fetch all `order_items` (`id`, `order_id`, `product_name`, `qty`) belonging to all `'PAID'` orders using an `IN (SELECT ...)` batch predicate, ordered by `order_id ASC, id ASC`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, order_id, product_name, qty FROM order_items",
+    "referenceSql": "SELECT id, order_id, product_name, qty\nFROM order_items\nWHERE order_id IN (SELECT id FROM orders WHERE status = 'PAID')\nORDER BY order_id ASC, id ASC;",
+    "editorial": "Batching turns N separate `WHERE order_id = ?` round trips into 1 batched `WHERE order_id IN (?, ?, ...)` query.",
+    "hints": [
+      "Filter `WHERE order_id IN (SELECT id FROM orders WHERE status = 'PAID')`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "@BatchSize",
+      "N+1 Fix"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "order_id",
+          "product_name",
+          "qty"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "101",
+            "Keyboard",
+            "1"
+          ],
+          [
+            "2",
+            "101",
+            "Monitor",
+            "1"
+          ],
+          [
+            "3",
+            "102",
+            "Mouse",
+            "3"
+          ],
+          [
+            "4",
+            "103",
+            "Headset",
+            "1"
+          ],
+          [
+            "6",
+            "105",
+            "Laptop",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "order_id",
+          "product_name",
+          "qty"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "201",
+            "Chair",
+            "1"
+          ],
+          [
+            "11",
+            "202",
+            "Desk",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p07",
+    "title": "Batch Fetching Equivalent (WHERE order_id IN (...))",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Section 6.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "A common N+1 anti-pattern is loading `order.getItems().size()` in Java! Compute `o.id AS order_id`, `o.status`, `COUNT(oi.id) AS item_lines`, and `COALESCE(SUM(oi.qty), 0) AS total_units` directly in SQL, ordered by `o.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT o.id AS order_id, o.status FROM orders o",
+    "referenceSql": "SELECT o.id AS order_id, o.status,\n       COUNT(oi.id) AS item_lines,\n       COALESCE(SUM(oi.qty), 0) AS total_units\nFROM orders o\nLEFT JOIN order_items oi ON oi.order_id = o.id\nGROUP BY o.id, o.status\nORDER BY o.id ASC;",
+    "editorial": "Never hydrate child collections just to call `.size()` — aggregate in SQL!",
+    "hints": [
+      "`LEFT JOIN order_items`, group by `o.id, o.status`, compute `COUNT(oi.id)` and `SUM(oi.qty)`."
+    ],
+    "companyTags": [
+      "Wayfair",
+      "Optum"
+    ],
+    "topicTags": [
+      "Avoid Lazy .size()",
+      "DTO Projection"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "status",
+          "item_lines",
+          "total_units"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "PAID",
+            "2",
+            "2"
+          ],
+          [
+            "102",
+            "PAID",
+            "1",
+            "3"
+          ],
+          [
+            "103",
+            "PAID",
+            "1",
+            "1"
+          ],
+          [
+            "104",
+            "CANCELLED",
+            "1",
+            "2"
+          ],
+          [
+            "105",
+            "PAID",
+            "1",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "status",
+          "item_lines",
+          "total_units"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "PAID",
+            "1",
+            "1"
+          ],
+          [
+            "202",
+            "PAID",
+            "1",
+            "1"
+          ],
+          [
+            "203",
+            "PENDING",
+            "1",
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p08",
+    "title": "Parent Summary Without Loading Child Collections (Item Count DTO)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Section 6.2 Problems",
+    "difficulty": "EASY",
+    "description": "Write a `LEFT JOIN` query (like `@EntityGraph`) returning EVERY customer (`c.id AS customer_id`, `c.name`, `o.id AS order_id`, `o.total_amount`), preserving customers with no orders (`NULL` for order columns). Order by `c.id ASC, o.id ASC NULLS LAST`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.id AS customer_id, c.name, o.id AS order_id, o.total_amount FROM customers c",
+    "referenceSql": "SELECT c.id AS customer_id, c.name, o.id AS order_id, o.total_amount\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nORDER BY c.id ASC, o.id ASC NULLS LAST;",
+    "editorial": "`@EntityGraph` generates a `LEFT OUTER JOIN` so parent entities with zero children are not dropped.",
+    "hints": [
+      "Use `LEFT JOIN orders o ON o.customer_id = c.id`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "@EntityGraph",
+      "LEFT JOIN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "name",
+          "order_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "101",
+            "500.00"
+          ],
+          [
+            "1",
+            "Aarav",
+            "102",
+            "300.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "103",
+            "250.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "104",
+            "100.00"
+          ],
+          [
+            "3",
+            "Rohan",
+            "105",
+            "900.00"
+          ],
+          [
+            "4",
+            "Sneha",
+            "NULL",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "name",
+          "order_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "201",
+            "400.00"
+          ],
+          [
+            "10",
+            "Priya",
+            "202",
+            "600.00"
+          ],
+          [
+            "11",
+            "Arjun",
+            "203",
+            "150.00"
+          ],
+          [
+            "12",
+            "Neha",
+            "NULL",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p09",
+    "title": "EntityGraph Equivalent: Customers With Optional Orders",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Section 6.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For each customer with at least 1 `'PAID'` order, compute `c.id`, `c.name`, `paid_orders` (`COUNT(DISTINCT o.id)`), and `total_items_qty` (`SUM(oi.qty)`), ordered by `c.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.id, c.name FROM customers c",
+    "referenceSql": "SELECT c.id, c.name,\n       COUNT(DISTINCT o.id) AS paid_orders,\n       SUM(oi.qty) AS total_items_qty\nFROM customers c\nJOIN orders o ON o.customer_id = c.id AND o.status = 'PAID'\nJOIN order_items oi ON oi.order_id = o.id\nGROUP BY c.id, c.name\nORDER BY c.id ASC;",
+    "editorial": "Joining `orders -> order_items` multiplies order rows, so `COUNT(DISTINCT o.id)` is required to count orders accurately!",
+    "hints": [
+      "Use `COUNT(DISTINCT o.id)` instead of `COUNT(o.id)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Join Fan-Out",
+      "COUNT DISTINCT"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "paid_orders",
+          "total_items_qty"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "2",
+            "5"
+          ],
+          [
+            "2",
+            "Diya",
+            "1",
+            "1"
+          ],
+          [
+            "3",
+            "Rohan",
+            "1",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "paid_orders",
+          "total_items_qty"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "2",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p10",
+    "title": "Avoid Cartesian Product Explosion on Multi-Level Aggregation",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Section 6.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Combining `JOIN FETCH` with `LIMIT` causes Hibernate to paginate in memory (`HHH90003004`)! Implement the **Two-Query Pattern** in SQL using a CTE: first select the **2** most recent `'PAID'` order IDs (`ORDER BY created_at DESC, id DESC LIMIT 2`), then join `order_items` for ONLY those 2 orders. Return `o.id AS order_id`, `oi.product_name`, and `oi.qty`, ordered by `o.created_at DESC, o.id DESC, oi.id ASC`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "WITH paged_orders AS (\n    SELECT id, created_at FROM orders\n    WHERE status = 'PAID'\n    ORDER BY created_at DESC, id DESC\n    LIMIT 2\n)\nSELECT po.id AS order_id, oi.product_name, oi.qty FROM paged_orders po",
+    "referenceSql": "WITH paged_orders AS (\n    SELECT id, created_at\n    FROM orders\n    WHERE status = 'PAID'\n    ORDER BY created_at DESC, id DESC\n    LIMIT 2\n)\nSELECT po.id AS order_id, oi.product_name, oi.qty\nFROM paged_orders po\nJOIN order_items oi ON oi.order_id = po.id\nORDER BY po.created_at DESC, po.id DESC, oi.id ASC;",
+    "editorial": "Paginating parent IDs first (`LIMIT 2` on `orders`) and then fetching children for those exact IDs guarantees exact parent page size with ZERO in-memory pagination!",
+    "hints": [
+      "Paginate `orders` in a CTE with `LIMIT 2` first, then join `order_items`."
+    ],
+    "companyTags": [
+      "Visa",
+      "Wayfair",
+      "Amazon"
+    ],
+    "topicTags": [
+      "Two-Query Pagination",
+      "HHH90003004"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "product_name",
+          "qty"
+        ],
+        "expectedRows": [
+          [
+            "105",
+            "Laptop",
+            "1"
+          ],
+          [
+            "103",
+            "Headset",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "product_name",
+          "qty"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "Desk",
+            "1"
+          ],
+          [
+            "201",
+            "Chair",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p11",
+    "title": "Two-Query Pattern: Paginate Parent Orders First, Then Fetch Items",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Section 6.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Simulate Spring Data's `Window<Order>` keyset scrolling: fetch the next **2** orders strictly after cursor `(TIMESTAMP '2024-03-06 09:00:00', 103)` ordered by `(created_at ASC, id ASC)`. Return `id`, `customer_id`, `total_amount`, and `created_at`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, customer_id, total_amount, created_at FROM orders",
+    "referenceSql": "SELECT id, customer_id, total_amount, created_at\nFROM orders\nWHERE (created_at, id) > (TIMESTAMP '2024-03-06 09:00:00', 103)\nORDER BY created_at ASC, id ASC\nLIMIT 2;",
+    "editorial": "Spring Data's `KeysetScrollPosition` translates directly to PostgreSQL tuple comparison `(created_at, id) > (?, ?)`!",
+    "hints": [
+      "Use `(created_at, id) > (TIMESTAMP '2024-03-06 09:00:00', 103) ORDER BY created_at ASC, id ASC LIMIT 2`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "KeysetScrollPosition"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "customer_id",
+          "total_amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "104",
+            "2",
+            "100.00",
+            "2024-03-07 14:00:00"
+          ],
+          [
+            "105",
+            "3",
+            "900.00",
+            "2024-03-08 16:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "customer_id",
+          "total_amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "10",
+            "400.00",
+            "2024-04-01 10:00:00"
+          ],
+          [
+            "202",
+            "10",
+            "600.00",
+            "2024-04-02 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p12",
+    "title": "Spring Data ScrollPosition / Keyset Window Query",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Section 6.3 Problems",
+    "difficulty": "EASY",
+    "description": "For a Spring Data `Slice` with `pageSize = 2` on `'PAID'` orders sorted by `id ASC`, fetch `2 + 1 = 3` rows (`id`, `customer_id`, `total_amount`) so the service can determine `hasNext` without a `COUNT(*)` query.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, customer_id, total_amount FROM orders",
+    "referenceSql": "SELECT id, customer_id, total_amount\nFROM orders\nWHERE status = 'PAID'\nORDER BY id ASC\nLIMIT 3;",
+    "editorial": "Avoiding the extra `COUNT(*)` query cuts DB load in half for infinite-scroll endpoints.",
+    "hints": [
+      "Filter `status = 'PAID'`, `ORDER BY id ASC LIMIT 3`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Page vs Slice"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "customer_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "1",
+            "500.00"
+          ],
+          [
+            "102",
+            "1",
+            "300.00"
+          ],
+          [
+            "103",
+            "2",
+            "250.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "customer_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "10",
+            "400.00"
+          ],
+          [
+            "202",
+            "10",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p13",
+    "title": "Slice Pagination Fetch (LIMIT pageSize + 1)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Section 6.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "With `spring.jpa.open-in-view=false`, controllers cannot trigger lazy loads after the service transaction closes. Fetch the complete API payload for every `'GOLD'` customer's `'PAID'` orders (`c.name`, `c.email`, `o.id AS order_id`, `o.total_amount`) in one query, ordered by `o.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.name, c.email, o.id AS order_id, o.total_amount FROM orders o",
+    "referenceSql": "SELECT c.name, c.email, o.id AS order_id, o.total_amount\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE c.tier = 'GOLD' AND o.status = 'PAID'\nORDER BY o.id ASC;",
+    "editorial": "Returning a self-contained DTO inside `@Transactional(readOnly = true)` completely eliminates `LazyInitializationException` and keeps DB connections free during JSON rendering!",
+    "hints": [
+      "Join `orders` and `customers` where `c.tier = 'GOLD' AND o.status = 'PAID'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "OSIV",
+      "DTO Projection"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "name",
+          "email",
+          "order_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "Aarav",
+            "aarav@mail.com",
+            "101",
+            "500.00"
+          ],
+          [
+            "Aarav",
+            "aarav@mail.com",
+            "102",
+            "300.00"
+          ],
+          [
+            "Rohan",
+            "rohan@mail.com",
+            "105",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "name",
+          "email",
+          "order_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "Priya",
+            "priya@mail.com",
+            "201",
+            "400.00"
+          ],
+          [
+            "Priya",
+            "priya@mail.com",
+            "202",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p14",
+    "title": "OSIV-Free Complete Response DTO in Single Transaction",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Section 6.3 Problems",
+    "difficulty": "EASY",
+    "description": "Write the companion total-count query Spring Data `Page` executes for `'PAID'` orders belonging to `'GOLD'` customers (`total_elements`).",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT COUNT(*) AS total_elements FROM orders o",
+    "referenceSql": "SELECT COUNT(*) AS total_elements\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE c.tier = 'GOLD' AND o.status = 'PAID';",
+    "editorial": "Knowing the exact hidden `COUNT(*)` query generated by `Page<T>` helps you optimize slow paginated endpoints.",
+    "hints": [
+      "Join `orders` to `customers` and count matching rows."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Page COUNT Query"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_elements"
+        ],
+        "expectedRows": [
+          [
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_elements"
+        ],
+        "expectedRows": [
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p15",
+    "title": "Count Query Pairing for Spring Data Page",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Section 6.4 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Write the exact SQL Hibernate generates for `@Version` optimistic locking: update order `id = 101` (or `201`? Let's target `status = 'PAID' AND version = 1` on the minimum `id` via CTE, or simply `WHERE version = 1 AND status = 'PAID'`) — update `orders` setting `status = 'SHIPPED', version = version + 1` where `status = 'PAID' AND version = 1` and `total_amount >= 400`, returning `id`, `status`, and `version`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "UPDATE orders SET status = 'SHIPPED', version = version + 1\nWHERE status = 'PAID' AND version = 1 AND total_amount >= 400",
+    "referenceSql": "UPDATE orders\nSET status = 'SHIPPED', version = version + 1\nWHERE status = 'PAID' AND version = 1 AND total_amount >= 400\nRETURNING id, status, version;",
+    "editorial": "Hibernate appends `AND version = ?` to every `@Version`-managed `UPDATE` and throws `OptimisticLockException` if `updatedRows == 0`.",
+    "hints": [
+      "Include `version = version + 1` in `SET` and `version = 1` in `WHERE`, plus `RETURNING id, status, version`."
+    ],
+    "companyTags": [
+      "Microsoft",
+      "Razorpay"
+    ],
+    "topicTags": [
+      "@Version",
+      "Optimistic Locking"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status",
+          "version"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "SHIPPED",
+            "2"
+          ],
+          [
+            "105",
+            "SHIPPED",
+            "2"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status",
+          "version"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "SHIPPED",
+            "2"
+          ],
+          [
+            "202",
+            "SHIPPED",
+            "2"
+          ]
+        ],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p16",
+    "title": "JPA @Version Optimistic Locking SQL Equivalent",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Section 6.4 Problems",
+    "difficulty": "EASY",
+    "description": "Write the PostgreSQL statement Hibernate generates for `@Lock(LockModeType.PESSIMISTIC_WRITE)` fetching all `'PAID'` orders with `total_amount >= 400`, ordered by `id ASC` (`id`, `status`, `total_amount`, `version`).",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, status, total_amount, version FROM orders",
+    "referenceSql": "SELECT id, status, total_amount, version\nFROM orders\nWHERE status = 'PAID' AND total_amount >= 400\nORDER BY id ASC\nFOR UPDATE;",
+    "editorial": "`LockModeType.PESSIMISTIC_WRITE` appends `FOR UPDATE` to lock selected rows until the surrounding `@Transactional` commits or rolls back.",
+    "hints": [
+      "Add `ORDER BY id ASC FOR UPDATE`."
+    ],
+    "companyTags": [
+      "JPMorgan",
+      "Razorpay"
+    ],
+    "topicTags": [
+      "PESSIMISTIC_WRITE",
+      "FOR UPDATE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status",
+          "total_amount",
+          "version"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "PAID",
+            "500.00",
+            "1"
+          ],
+          [
+            "105",
+            "PAID",
+            "900.00",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status",
+          "total_amount",
+          "version"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "PAID",
+            "400.00",
+            "1"
+          ],
+          [
+            "202",
+            "PAID",
+            "600.00",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p17",
+    "title": "JPA PESSIMISTIC_WRITE SQL Equivalent (SELECT ... FOR UPDATE)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Section 6.4 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Calling `repository.saveAndFlush()` in a loop fires N round trips! Upgrade all customers who have at least one `'PAID'` order of `total_amount >= 400` to `tier = 'PLATINUM'` in a **single** set-based `UPDATE ... RETURNING id, name, tier`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "UPDATE customers c SET tier = 'PLATINUM'\nWHERE EXISTS (...)",
+    "referenceSql": "UPDATE customers c\nSET tier = 'PLATINUM'\nWHERE EXISTS (\n    SELECT 1 FROM orders o\n    WHERE o.customer_id = c.id AND o.status = 'PAID' AND o.total_amount >= 400\n)\nRETURNING c.id, c.name, c.tier;",
+    "editorial": "One set-based `UPDATE ... WHERE EXISTS` replaces hundreds of individual ORM flushes and keeps HikariCP connections busy for milliseconds instead of seconds!",
+    "hints": [
+      "Use `UPDATE customers c SET tier = 'PLATINUM' WHERE EXISTS (...) RETURNING c.id, c.name, c.tier`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Bulk Update",
+      "HikariCP"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "PLATINUM"
+          ],
+          [
+            "3",
+            "Rohan",
+            "PLATINUM"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "PLATINUM"
+          ]
+        ],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p18",
+    "title": "Set-Based Bulk Update Instead of Loop saveAndFlush()",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Section 6.4 Problems",
+    "difficulty": "EASY",
+    "description": "Write a clean read-only tier revenue summary returning `c.tier`, `customer_count` (`COUNT(DISTINCT c.id)`), and `paid_revenue` (`COALESCE(SUM(o.total_amount), 0)`), ordered by `paid_revenue` descending, `c.tier` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.tier FROM customers c",
+    "referenceSql": "SELECT c.tier,\n       COUNT(DISTINCT c.id) AS customer_count,\n       COALESCE(SUM(o.total_amount), 0) AS paid_revenue\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'PAID'\nGROUP BY c.tier\nORDER BY paid_revenue DESC, c.tier ASC;",
+    "editorial": "With `@Transactional(readOnly = true)`, Hibernate disables automatic dirty checking and PostgreSQL can route the query to read replicas.",
+    "hints": [
+      "Use `LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'PAID'` and `COUNT(DISTINCT c.id)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "readOnly Transaction"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "tier",
+          "customer_count",
+          "paid_revenue"
+        ],
+        "expectedRows": [
+          [
+            "GOLD",
+            "2",
+            "1700.00"
+          ],
+          [
+            "SILVER",
+            "1",
+            "250.00"
+          ],
+          [
+            "BRONZE",
+            "1",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "tier",
+          "customer_count",
+          "paid_revenue"
+        ],
+        "expectedRows": [
+          [
+            "GOLD",
+            "1",
+            "1000.00"
+          ],
+          [
+            "BRONZE",
+            "1",
+            "0"
+          ],
+          [
+            "SILVER",
+            "1",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p19",
+    "title": "Read-Only Reporting Query (@Transactional readOnly = true)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Section 6.4 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Write an idempotent data-migration statement that sets `status = 'EXPIRED'` on any `'PENDING'` order (returning `id` and `status` via `RETURNING`) so running the migration twice has zero unintended side effects.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "UPDATE orders SET status = 'EXPIRED' WHERE status = 'PENDING'",
+    "referenceSql": "UPDATE orders\nSET status = 'EXPIRED'\nWHERE status = 'PENDING'\nRETURNING id, status;",
+    "editorial": "Idempotent `WHERE status = 'PENDING'` predicates make Flyway/Liquibase backfills safe to re-run.",
+    "hints": [
+      "Filter `WHERE status = 'PENDING'` and add `RETURNING id, status`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Migrations",
+      "Idempotency"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status"
+        ],
+        "expectedRows": [],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "203",
+            "EXPIRED"
+          ]
+        ],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch6-p20",
+    "title": "Idempotent Migration Backfill (Safe Re-Runnable UPDATE)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `oi.id AS item_id`, `oi.order_id`, `oi.product_name`, and `oi.qty * oi.unit_price AS line_total`, ordered by `oi.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT oi.id AS item_id, oi.order_id, oi.product_name FROM order_items oi",
+    "referenceSql": "SELECT oi.id AS item_id, oi.order_id, oi.product_name, (oi.qty * oi.unit_price) AS line_total\nFROM order_items oi\nORDER BY oi.id ASC;",
+    "editorial": "Compute `line_total` in SQL rather than hydrating full entities into Java memory.",
+    "hints": [
+      "Compute `oi.qty * oi.unit_price AS line_total`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DTO Projection"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "item_id",
+          "order_id",
+          "product_name",
+          "line_total"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "101",
+            "Keyboard",
+            "200.00"
+          ],
+          [
+            "2",
+            "101",
+            "Monitor",
+            "300.00"
+          ],
+          [
+            "3",
+            "102",
+            "Mouse",
+            "300.00"
+          ],
+          [
+            "4",
+            "103",
+            "Headset",
+            "250.00"
+          ],
+          [
+            "5",
+            "104",
+            "Cable",
+            "100.00"
+          ],
+          [
+            "6",
+            "105",
+            "Laptop",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "item_id",
+          "order_id",
+          "product_name",
+          "line_total"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "201",
+            "Chair",
+            "400.00"
+          ],
+          [
+            "11",
+            "202",
+            "Desk",
+            "600.00"
+          ],
+          [
+            "12",
+            "203",
+            "Lamp",
+            "150.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb01",
+    "title": "Order Item Line Totals DTO Projection",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `c.id`, `c.name`, and `c.tier` for customers who have 0 orders in `orders`, ordered by `c.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.id, c.name, c.tier FROM customers c",
+    "referenceSql": "SELECT c.id, c.name, c.tier\nFROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)\nORDER BY c.id ASC;",
+    "editorial": "Never iterate every customer in Java calling `c.getOrders().isEmpty()` — filter with `NOT EXISTS` in SQL!",
+    "hints": [
+      "Use `WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "N+1 Anti-Pattern"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Sneha",
+            "BRONZE"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "Neha",
+            "BRONZE"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb02",
+    "title": "Customers Without Any Orders (Anti-Join vs Lazy Loading)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Paginate the first **2** customers ordered by `id ASC` in a CTE `paged_cust`, then `LEFT JOIN` their `'PAID'` orders returning `pc.id AS customer_id`, `pc.name`, `o.id AS order_id`, and `o.total_amount`, ordered by `pc.id ASC, o.id ASC NULLS LAST`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "WITH paged_cust AS (SELECT id, name FROM customers ORDER BY id ASC LIMIT 2)\nSELECT pc.id AS customer_id, pc.name FROM paged_cust pc",
+    "referenceSql": "WITH paged_cust AS (\n    SELECT id, name FROM customers ORDER BY id ASC LIMIT 2\n)\nSELECT pc.id AS customer_id, pc.name, o.id AS order_id, o.total_amount\nFROM paged_cust pc\nLEFT JOIN orders o ON o.customer_id = pc.id AND o.status = 'PAID'\nORDER BY pc.id ASC, o.id ASC NULLS LAST;",
+    "editorial": "Guarantees exactly 2 parent customers regardless of how many orders each customer has.",
+    "hints": [
+      "Limit `customers` to 2 in CTE first, then `LEFT JOIN orders`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Two-Query Pagination"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "name",
+          "order_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "101",
+            "500.00"
+          ],
+          [
+            "1",
+            "Aarav",
+            "102",
+            "300.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "103",
+            "250.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "name",
+          "order_id",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "201",
+            "400.00"
+          ],
+          [
+            "10",
+            "Priya",
+            "202",
+            "600.00"
+          ],
+          [
+            "11",
+            "Arjun",
+            "NULL",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb03",
+    "title": "Two-Query Pattern for Customer + Paid Orders Page",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Increase `total_amount` by `50.00` and increment `version` for all `'PAID'` orders with `version = 2`, returning `id`, `total_amount`, and `version`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "UPDATE orders SET total_amount = total_amount + 50.00, version = version + 1 WHERE status = 'PAID' AND version = 2",
+    "referenceSql": "UPDATE orders\nSET total_amount = total_amount + 50.00, version = version + 1\nWHERE status = 'PAID' AND version = 2\nRETURNING id, total_amount, version;",
+    "editorial": "Standard version-checked update.",
+    "hints": [
+      "Include `WHERE status = 'PAID' AND version = 2 RETURNING id, total_amount, version`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "@Version"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "total_amount",
+          "version"
+        ],
+        "expectedRows": [
+          [
+            "102",
+            "350.00",
+            "3"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "total_amount",
+          "version"
+        ],
+        "expectedRows": [],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb04",
+    "title": "Optimistic Order Amount Adjustment",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Return each customer's most recent order (`customer_id`, `id AS order_id`, `status`, `total_amount`) using PostgreSQL `DISTINCT ON (customer_id)`, ordered by `customer_id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT DISTINCT ON (customer_id) customer_id, id AS order_id, status, total_amount FROM orders",
+    "referenceSql": "SELECT DISTINCT ON (customer_id) customer_id, id AS order_id, status, total_amount\nFROM orders\nORDER BY customer_id ASC, created_at DESC, id DESC;",
+    "editorial": "Single-pass PostgreSQL native query usable via JDBC or `@Query(nativeQuery = true)`.",
+    "hints": [
+      "Order by `customer_id ASC, created_at DESC, id DESC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Native Query",
+      "DISTINCT ON"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "order_id",
+          "status",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "102",
+            "PAID",
+            "300.00"
+          ],
+          [
+            "2",
+            "104",
+            "CANCELLED",
+            "100.00"
+          ],
+          [
+            "3",
+            "105",
+            "PAID",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "order_id",
+          "status",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "202",
+            "PAID",
+            "600.00"
+          ],
+          [
+            "11",
+            "203",
+            "PENDING",
+            "150.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb05",
+    "title": "Latest Order per Customer (DTO Using DISTINCT ON)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Return each customer's `id`, `name`, and `distinct_products_bought` (`COUNT(DISTINCT oi.product_name)`) across `'PAID'` orders (including 0 for customers with no paid orders), ordered by `c.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.id, c.name FROM customers c",
+    "referenceSql": "SELECT c.id, c.name, COUNT(DISTINCT oi.product_name) AS distinct_products_bought\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'PAID'\nLEFT JOIN order_items oi ON oi.order_id = o.id\nGROUP BY c.id, c.name\nORDER BY c.id ASC;",
+    "editorial": "Avoids loading nested `Customer -> Order -> OrderItem` object graphs in Java.",
+    "hints": [
+      "Chain `LEFT JOIN orders` and `LEFT JOIN order_items`, then `COUNT(DISTINCT oi.product_name)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DTO Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "distinct_products_bought"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "3"
+          ],
+          [
+            "2",
+            "Diya",
+            "1"
+          ],
+          [
+            "3",
+            "Rohan",
+            "1"
+          ],
+          [
+            "4",
+            "Sneha",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "distinct_products_bought"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "2"
+          ],
+          [
+            "11",
+            "Arjun",
+            "0"
+          ],
+          [
+            "12",
+            "Neha",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb06",
+    "title": "Aggregate Order Items per Customer in Single Query",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Fetch the next **2** orders strictly before cursor `(TIMESTAMP '2024-03-08 16:00:00', 105)` ordered by `(created_at DESC, id DESC)`. Return `id`, `status`, `total_amount`, and `created_at`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, status, total_amount, created_at FROM orders",
+    "referenceSql": "SELECT id, status, total_amount, created_at\nFROM orders\nWHERE (created_at, id) < (TIMESTAMP '2024-03-08 16:00:00', 105)\nORDER BY created_at DESC, id DESC\nLIMIT 2;",
+    "editorial": "Keyset scrolling with tuple comparison.",
+    "hints": [
+      "Use `(created_at, id) < (TIMESTAMP '2024-03-08 16:00:00', 105)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Keyset Scrolling"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status",
+          "total_amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "104",
+            "CANCELLED",
+            "100.00",
+            "2024-03-07 14:00:00"
+          ],
+          [
+            "103",
+            "PAID",
+            "250.00",
+            "2024-03-06 09:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status",
+          "total_amount",
+          "created_at"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb07",
+    "title": "Descending Keyset Scroll Over Orders",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Delete `'CANCELLED'` orders that have NO `order_items` (none exist in seed 1, demonstrating safe FK-checked cleanup) OR safer: update `orders` setting `status = 'ARCHIVED'` where `status = 'CANCELLED'`, returning `id` and `status`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "UPDATE orders SET status = 'ARCHIVED' WHERE status = 'CANCELLED'",
+    "referenceSql": "UPDATE orders SET status = 'ARCHIVED' WHERE status = 'CANCELLED' RETURNING id, status;",
+    "editorial": "Soft-archiving via status transition avoids foreign-key constraint violations on `order_items`!",
+    "hints": [
+      "Update `status = 'ARCHIVED'` where `status = 'CANCELLED'` with `RETURNING id, status`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Soft Archive"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "104",
+            "ARCHIVED"
+          ]
+        ],
+        "orderSensitive": false
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "status"
+        ],
+        "expectedRows": [],
+        "orderSensitive": false
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb08",
+    "title": "Cancel Unpaid Orders With Audit Return",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `o.id AS order_id`, `c.name`, `c.tier`, and `o.total_amount` for `'PAID'` orders with `total_amount >= 300`, ordered by `o.total_amount` descending, `o.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT o.id AS order_id, c.name, c.tier, o.total_amount FROM orders o",
+    "referenceSql": "SELECT o.id AS order_id, c.name, c.tier, o.total_amount\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE o.status = 'PAID' AND o.total_amount >= 300\nORDER BY o.total_amount DESC, o.id ASC;",
+    "editorial": "Clean flat DTO query.",
+    "hints": [
+      "Join `orders` and `customers`, filter `o.status = 'PAID' AND o.total_amount >= 300`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DTO Projection"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "name",
+          "tier",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "105",
+            "Rohan",
+            "GOLD",
+            "900.00"
+          ],
+          [
+            "101",
+            "Aarav",
+            "GOLD",
+            "500.00"
+          ],
+          [
+            "102",
+            "Aarav",
+            "GOLD",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "name",
+          "tier",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "Priya",
+            "GOLD",
+            "600.00"
+          ],
+          [
+            "201",
+            "Priya",
+            "GOLD",
+            "400.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb09",
+    "title": "High-Value Paid Orders Joined With Customer Tier",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Compute `oi.product_name`, `SUM(oi.qty) AS units_sold`, and `SUM(oi.qty * oi.unit_price) AS revenue` for `'PAID'` orders only, ordered by `revenue` descending, `oi.product_name` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT oi.product_name FROM order_items oi",
+    "referenceSql": "SELECT oi.product_name, SUM(oi.qty) AS units_sold, SUM(oi.qty * oi.unit_price) AS revenue\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'PAID'\nGROUP BY oi.product_name\nORDER BY revenue DESC, oi.product_name ASC;",
+    "editorial": "Always aggregate in PostgreSQL instead of streaming thousands of entities in Java.",
+    "hints": [
+      "Join `order_items` to `orders`, filter `o.status = 'PAID'`, group by `oi.product_name`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Pushdown Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_name",
+          "units_sold",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "Laptop",
+            "1",
+            "900.00"
+          ],
+          [
+            "Monitor",
+            "1",
+            "300.00"
+          ],
+          [
+            "Mouse",
+            "3",
+            "300.00"
+          ],
+          [
+            "Headset",
+            "1",
+            "250.00"
+          ],
+          [
+            "Keyboard",
+            "1",
+            "200.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_name",
+          "units_sold",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "Desk",
+            "1",
+            "600.00"
+          ],
+          [
+            "Chair",
+            "1",
+            "400.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb10",
+    "title": "Product Revenue Leaderboard (SQL Aggregation vs Java Streams)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Upsert customer `(50, 'Aarav', 'aarav@mail.com', 'PLATINUM')` into `customers`: on conflict on `email`, update `tier = EXCLUDED.tier`. Return `id`, `email`, and `tier` via `RETURNING`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "INSERT INTO customers (id, name, email, tier) VALUES (50, 'Aarav', 'aarav@mail.com', 'PLATINUM')",
+    "referenceSql": "INSERT INTO customers (id, name, email, tier)\nVALUES (50, 'Aarav', 'aarav@mail.com', 'PLATINUM')\nON CONFLICT (email)\nDO UPDATE SET tier = EXCLUDED.tier\nRETURNING id, email, tier;",
+    "editorial": "Native upsert avoids Hibernate's SELECT-then-INSERT/UPDATE race condition.",
+    "hints": [
+      "Target `ON CONFLICT (email) DO UPDATE SET tier = EXCLUDED.tier RETURNING id, email, tier`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Native Upsert"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "email",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "aarav@mail.com",
+            "PLATINUM"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "email",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "50",
+            "aarav@mail.com",
+            "PLATINUM"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb11",
+    "title": "Upsert Customer Tier Safely by Email",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For every `'PAID'` order, return `customer_id`, `id AS order_id`, `total_amount`, and `order_seq` (`ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, id ASC)`), ordered by `customer_id ASC, order_seq ASC`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT customer_id, id AS order_id, total_amount FROM orders",
+    "referenceSql": "SELECT customer_id, id AS order_id, total_amount,\n       ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, id ASC) AS order_seq\nFROM orders\nWHERE status = 'PAID'\nORDER BY customer_id ASC, order_seq ASC;",
+    "editorial": "Window functions are a key reason Java backends drop down to JDBC / native SQL.",
+    "hints": [
+      "Filter `status = 'PAID'` and compute `ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, id ASC)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Native Window Query"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "order_id",
+          "total_amount",
+          "order_seq"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "101",
+            "500.00",
+            "1"
+          ],
+          [
+            "1",
+            "102",
+            "300.00",
+            "2"
+          ],
+          [
+            "2",
+            "103",
+            "250.00",
+            "1"
+          ],
+          [
+            "3",
+            "105",
+            "900.00",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "order_id",
+          "total_amount",
+          "order_seq"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "201",
+            "400.00",
+            "1"
+          ],
+          [
+            "10",
+            "202",
+            "600.00",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb12",
+    "title": "Rank Orders Within Each Customer (Native Window Query)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Find all `order_id` values in `order_items` that have at least 2 distinct rows (`COUNT(*) >= 2`), returning `order_id` and `line_count`, ordered by `order_id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT order_id, COUNT(*) AS line_count FROM order_items",
+    "referenceSql": "SELECT order_id, COUNT(*) AS line_count\nFROM order_items\nGROUP BY order_id\nHAVING COUNT(*) >= 2\nORDER BY order_id ASC;",
+    "editorial": "Simple child-count filter in SQL.",
+    "hints": [
+      "Group by `order_id` and add `HAVING COUNT(*) >= 2`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "HAVING"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "line_count"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "line_count"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb13",
+    "title": "Orders Containing Multiple Distinct Items",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Lock all `'GOLD'` customer rows in ascending `id` order using `SELECT ... FOR UPDATE`, returning `id`, `name`, and `tier`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, name, tier FROM customers",
+    "referenceSql": "SELECT id, name, tier\nFROM customers\nWHERE tier = 'GOLD'\nORDER BY id ASC\nFOR UPDATE;",
+    "editorial": "Locking parent rows in canonical `id ASC` order prevents deadlocks across concurrent service calls.",
+    "hints": [
+      "Add `ORDER BY id ASC FOR UPDATE`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Pessimistic Locking"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "GOLD"
+          ],
+          [
+            "3",
+            "Rohan",
+            "GOLD"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "GOLD"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb14",
+    "title": "Lock Customer Row Before Issuing Refund (FOR UPDATE)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `status`, `order_count`, and `total_value` (`SUM(total_amount)`) from `orders`, ordered by `status` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT status FROM orders",
+    "referenceSql": "SELECT status, COUNT(*) AS order_count, SUM(total_amount) AS total_value\nFROM orders\nGROUP BY status\nORDER BY status ASC;",
+    "editorial": "Clean read-only summary DTO.",
+    "hints": [
+      "Group by `status`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "status",
+          "order_count",
+          "total_value"
+        ],
+        "expectedRows": [
+          [
+            "CANCELLED",
+            "1",
+            "100.00"
+          ],
+          [
+            "PAID",
+            "4",
+            "1950.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "status",
+          "order_count",
+          "total_value"
+        ],
+        "expectedRows": [
+          [
+            "PAID",
+            "2",
+            "1000.00"
+          ],
+          [
+            "PENDING",
+            "1",
+            "150.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb15",
+    "title": "Order Status Distribution Summary",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "For every customer with `'PAID'` orders, compute `c.id`, `c.name`, `customer_paid` (`SUM(o.total_amount)`), and `revenue_share_pct` (`ROUND(100.0 * SUM(o.total_amount) / SUM(SUM(o.total_amount)) OVER (), 2)`), ordered by `customer_paid` descending, `c.id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.id, c.name FROM customers c",
+    "referenceSql": "SELECT c.id, c.name,\n       SUM(o.total_amount) AS customer_paid,\n       ROUND(100.0 * SUM(o.total_amount) / SUM(SUM(o.total_amount)) OVER (), 2) AS revenue_share_pct\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nWHERE o.status = 'PAID'\nGROUP BY c.id, c.name\nORDER BY customer_paid DESC, c.id ASC;",
+    "editorial": "`SUM(SUM(...)) OVER ()` combines `GROUP BY` and window aggregation in one clean pass.",
+    "hints": [
+      "Use `SUM(SUM(o.total_amount)) OVER ()` as the denominator."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Window Over Aggregate"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "customer_paid",
+          "revenue_share_pct"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "Rohan",
+            "900.00",
+            "46.15"
+          ],
+          [
+            "1",
+            "Aarav",
+            "800.00",
+            "41.03"
+          ],
+          [
+            "2",
+            "Diya",
+            "250.00",
+            "12.82"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "customer_paid",
+          "revenue_share_pct"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "1000.00",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb16",
+    "title": "Customer Spending Share of Total Paid Revenue",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s3",
+    "sectionLabel": "Section 6.3 — Pagination, Scrolling & OSIV",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "For each order in `order_items`, return only the single highest-priced item (`order_id`, `product_name`, `unit_price`, tie-break `id ASC`), ordered by `order_id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "WITH r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY unit_price DESC, id ASC) AS rn FROM order_items)\nSELECT order_id, product_name, unit_price FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT order_id, product_name, unit_price,\n           ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY unit_price DESC, id ASC) AS rn\n    FROM order_items\n)\nSELECT order_id, product_name, unit_price\nFROM r\nWHERE rn = 1\nORDER BY order_id ASC;",
+    "editorial": "Pushes top-1-child selection into PostgreSQL instead of fetching full collections into Java.",
+    "hints": [
+      "Use `ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY unit_price DESC, id ASC)` and keep `rn = 1`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Top-1 Child"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "product_name",
+          "unit_price"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "Monitor",
+            "300.00"
+          ],
+          [
+            "102",
+            "Mouse",
+            "100.00"
+          ],
+          [
+            "103",
+            "Headset",
+            "250.00"
+          ],
+          [
+            "104",
+            "Cable",
+            "50.00"
+          ],
+          [
+            "105",
+            "Laptop",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "product_name",
+          "unit_price"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "Chair",
+            "400.00"
+          ],
+          [
+            "202",
+            "Desk",
+            "600.00"
+          ],
+          [
+            "203",
+            "Lamp",
+            "50.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb17",
+    "title": "Most Expensive Item per Order (DTO via ROW_NUMBER)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s4",
+    "sectionLabel": "Section 6.4 — Transactions, Locking & Pools",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Using a writable CTE, upgrade all `'SILVER'` customers to `'GOLD'` and return `COUNT(*) AS upgraded_count`.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "WITH up AS (UPDATE customers SET tier = 'GOLD' WHERE tier = 'SILVER' RETURNING id)\nSELECT COUNT(*) AS upgraded_count FROM up;",
+    "referenceSql": "WITH up AS (\n    UPDATE customers SET tier = 'GOLD' WHERE tier = 'SILVER' RETURNING id\n)\nSELECT COUNT(*) AS upgraded_count FROM up;",
+    "editorial": "Atomic migration/update + affected row count.",
+    "hints": [
+      "Wrap `UPDATE ... RETURNING id` in a CTE and `SELECT COUNT(*)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Writable CTE"
+    ],
+    "allowDml": true,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "upgraded_count"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "upgraded_count"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb18",
+    "title": "Atomic Customer Tier Upgrade via Writable CTE",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s1",
+    "sectionLabel": "Section 6.1 — ORM Mental Model & Security",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `id`, `name`, and `email` for all customers whose `name` contains the letter `'a'` (case-insensitive via `ILIKE '%a%'`), ordered by `id` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT id, name, email FROM customers",
+    "referenceSql": "SELECT id, name, email\nFROM customers\nWHERE name ILIKE '%a%'\nORDER BY id ASC;",
+    "editorial": "In JDBC, bind `\"%\" + searchTerm + \"%\"` into a `PreparedStatement` parameter `WHERE name ILIKE ?` — never concatenate user input!",
+    "hints": [
+      "Use `WHERE name ILIKE '%a%'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ILIKE",
+      "Parameterized Search"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "email"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "aarav@mail.com"
+          ],
+          [
+            "2",
+            "Diya",
+            "diya@mail.com"
+          ],
+          [
+            "3",
+            "Rohan",
+            "rohan@mail.com"
+          ],
+          [
+            "4",
+            "Sneha",
+            "sneha@mail.com"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "name",
+          "email"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "priya@mail.com"
+          ],
+          [
+            "11",
+            "Arjun",
+            "arjun@mail.com"
+          ],
+          [
+            "12",
+            "Neha",
+            "neha@mail.com"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb19",
+    "title": "Case-Insensitive Customer Search DTO",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch6-s2",
+    "sectionLabel": "Section 6.2 — N+1 Query Problem & Fixes",
+    "groupName": "Chapter 6 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `c.tier` and `ROUND(AVG(o.total_amount), 2) AS avg_order_amount` across `'PAID'` orders, ordered by `avg_order_amount` descending, `c.tier` ascending.",
+    "schemaSql": "CREATE TABLE customers (\n    id INT PRIMARY KEY,\n    name VARCHAR(80) NOT NULL,\n    email VARCHAR(120) UNIQUE NOT NULL,\n    tier VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n    id INT PRIMARY KEY,\n    customer_id INT REFERENCES customers(id),\n    status VARCHAR(20) NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL,\n    version INT NOT NULL DEFAULT 1,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE order_items (\n    id INT PRIMARY KEY,\n    order_id INT REFERENCES orders(id),\n    product_name VARCHAR(80) NOT NULL,\n    qty INT NOT NULL,\n    unit_price NUMERIC(10,2) NOT NULL\n);",
+    "schemaDisplay": "customers(id PK, name, email, tier)\norders(id PK, customer_id FK, status, total_amount, version, created_at)\norder_items(id PK, order_id FK, product_name, qty, unit_price)",
+    "starterSql": "SELECT c.tier FROM customers c",
+    "referenceSql": "SELECT c.tier, ROUND(AVG(o.total_amount), 2) AS avg_order_amount\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nWHERE o.status = 'PAID'\nGROUP BY c.tier\nORDER BY avg_order_amount DESC, c.tier ASC;",
+    "editorial": "Clean SQL aggregation replacing in-memory ORM grouping.",
+    "hints": [
+      "Join `customers` and `orders`, filter `o.status = 'PAID'`, group by `c.tier`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO customers VALUES\n(1, 'Aarav', 'aarav@mail.com', 'GOLD'),\n(2, 'Diya',  'diya@mail.com',  'SILVER'),\n(3, 'Rohan', 'rohan@mail.com', 'GOLD'),\n(4, 'Sneha', 'sneha@mail.com', 'BRONZE');\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 500.00, 1, '2024-03-01 10:00:00'),\n(102, 1, 'PAID', 300.00, 2, '2024-03-05 11:00:00'),\n(103, 2, 'PAID', 250.00, 1, '2024-03-06 09:00:00'),\n(104, 2, 'CANCELLED', 100.00, 1, '2024-03-07 14:00:00'),\n(105, 3, 'PAID', 900.00, 1, '2024-03-08 16:00:00');\nINSERT INTO order_items VALUES\n(1, 101, 'Keyboard', 1, 200.00),\n(2, 101, 'Monitor',  1, 300.00),\n(3, 102, 'Mouse',    3, 100.00),\n(4, 103, 'Headset',  1, 250.00),\n(5, 104, 'Cable',    2, 50.00),\n(6, 105, 'Laptop',   1, 900.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "tier",
+          "avg_order_amount"
+        ],
+        "expectedRows": [
+          [
+            "GOLD",
+            "566.67"
+          ],
+          [
+            "SILVER",
+            "250.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO customers VALUES\n(10, 'Priya', 'priya@mail.com', 'GOLD'),\n(11, 'Arjun', 'arjun@mail.com', 'SILVER'),\n(12, 'Neha',  'neha@mail.com',  'BRONZE');\nINSERT INTO orders VALUES\n(201, 10, 'PAID', 400.00, 1, '2024-04-01 10:00:00'),\n(202, 10, 'PAID', 600.00, 1, '2024-04-02 10:00:00'),\n(203, 11, 'PENDING', 150.00, 1, '2024-04-03 10:00:00');\nINSERT INTO order_items VALUES\n(10, 201, 'Chair', 1, 400.00),\n(11, 202, 'Desk',  1, 600.00),\n(12, 203, 'Lamp',  3, 50.00);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "tier",
+          "avg_order_amount"
+        ],
+        "expectedRows": [
+          [
+            "GOLD",
+            "500.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch6-qb20",
+    "title": "Average Paid Order Amount by Customer Tier",
+    "orderIndex": 0
+  }
+]

@@ -1,0 +1,4720 @@
+[
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Section 3.1 Problems",
+    "difficulty": "EASY",
+    "description": "For every employee, show `emp_id`, `emp_name`, `department`, `salary`, and `dept_avg` (`ROUND(AVG(salary) OVER (PARTITION BY department), 2)`) WITHOUT collapsing rows. Order by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, department, salary\nFROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, department, salary,\n       ROUND(AVG(salary) OVER (PARTITION BY department), 2) AS dept_avg\nFROM emp_salaries\nORDER BY emp_id ASC;",
+    "editorial": "Unlike `GROUP BY`, `AVG(...) OVER (PARTITION BY department)` preserves every individual employee row while computing the department average.",
+    "hints": [
+      "Use `ROUND(AVG(salary) OVER (PARTITION BY department), 2)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "OVER",
+      "PARTITION BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "salary",
+          "dept_avg"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "Eng",
+            "120000.00",
+            "108750.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "Eng",
+            "120000.00",
+            "108750.00"
+          ],
+          [
+            "3",
+            "Rohan",
+            "Eng",
+            "105000.00",
+            "108750.00"
+          ],
+          [
+            "4",
+            "Sneha",
+            "Eng",
+            "90000.00",
+            "108750.00"
+          ],
+          [
+            "5",
+            "Kabir",
+            "Sales",
+            "95000.00",
+            "88333.33"
+          ],
+          [
+            "6",
+            "Meera",
+            "Sales",
+            "85000.00",
+            "88333.33"
+          ],
+          [
+            "7",
+            "Vikram",
+            "Sales",
+            "85000.00",
+            "88333.33"
+          ],
+          [
+            "8",
+            "Ananya",
+            "Product",
+            "110000.00",
+            "110000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "salary",
+          "dept_avg"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "Eng",
+            "150000.00",
+            "127500.00"
+          ],
+          [
+            "11",
+            "Arjun",
+            "Eng",
+            "130000.00",
+            "127500.00"
+          ],
+          [
+            "12",
+            "Neha",
+            "Eng",
+            "130000.00",
+            "127500.00"
+          ],
+          [
+            "13",
+            "Sid",
+            "Eng",
+            "100000.00",
+            "127500.00"
+          ],
+          [
+            "14",
+            "Tara",
+            "HR",
+            "75000.00",
+            "70000.00"
+          ],
+          [
+            "15",
+            "Om",
+            "HR",
+            "65000.00",
+            "70000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p01",
+    "title": "Employee Salary vs Department Average (No Row Collapse)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Section 3.1 Problems",
+    "difficulty": "EASY",
+    "description": "Compute the cumulative running revenue (`running_rev`) for each `store_id` ordered by `sale_date` ascending. Return `store_id`, `sale_date`, `revenue`, and `running_rev`, ordered by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "SELECT store_id, sale_date, revenue\nFROM daily_sales",
+    "referenceSql": "SELECT store_id, sale_date, revenue,\n       SUM(revenue) OVER (\n           PARTITION BY store_id ORDER BY sale_date\n           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n       ) AS running_rev\nFROM daily_sales\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "Explicitly writing `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` is best practice because default `RANGE` frames treat tied dates together.",
+    "hints": [
+      "Use `SUM(revenue) OVER (PARTITION BY store_id ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`."
+    ],
+    "companyTags": [
+      "Stripe",
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "Running Total",
+      "Frame Clause"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "running_rev"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "300.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "450.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "750.00"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "1000.00"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "400.00"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "750.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "1250.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "running_rev"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "50.00"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "150.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "350.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p02",
+    "title": "Running Cumulative Revenue per Store",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Section 3.1 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For each store and day, calculate the 3-day rolling average revenue (`rolling_3d_avg`, current row + 2 preceding rows, rounded to 2 decimal places). Return `store_id`, `sale_date`, `revenue`, and `rolling_3d_avg`, ordered by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "SELECT store_id, sale_date, revenue\nFROM daily_sales",
+    "referenceSql": "SELECT store_id, sale_date, revenue,\n       ROUND(AVG(revenue) OVER (\n           PARTITION BY store_id ORDER BY sale_date\n           ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n       ), 2) AS rolling_3d_avg\nFROM daily_sales\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` averages up to 3 consecutive rows (1 row on day 1, 2 on day 2, 3 from day 3 onward).",
+    "hints": [
+      "Use `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` inside `AVG(revenue) OVER (...)`."
+    ],
+    "companyTags": [
+      "Goldman Sachs",
+      "Uber"
+    ],
+    "topicTags": [
+      "Moving Average",
+      "ROWS BETWEEN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "rolling_3d_avg"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "150.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "150.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "216.67"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "233.33"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "400.00"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "375.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "416.67"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "rolling_3d_avg"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "50.00"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "75.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "116.67"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p03",
+    "title": "3-Day Rolling Average Revenue per Store",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Section 3.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For each employee, compute their percentage share of their department's total payroll (`dept_pct = ROUND(100.0 * salary / SUM(salary) OVER (PARTITION BY department), 2)`). Return `emp_id`, `emp_name`, `department`, and `dept_pct`, ordered by `department` ascending, `dept_pct` descending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, department\nFROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, department,\n       ROUND(100.0 * salary / SUM(salary) OVER (PARTITION BY department), 2) AS dept_pct\nFROM emp_salaries\nORDER BY department ASC, dept_pct DESC, emp_id ASC;",
+    "editorial": "Window `SUM` lets you compute share-of-partition without a separate CTE or self-join.",
+    "hints": [
+      "Divide `100.0 * salary` by `SUM(salary) OVER (PARTITION BY department)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Window SUM",
+      "Percentage"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "dept_pct"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "Eng",
+            "27.59"
+          ],
+          [
+            "2",
+            "Diya",
+            "Eng",
+            "27.59"
+          ],
+          [
+            "3",
+            "Rohan",
+            "Eng",
+            "24.14"
+          ],
+          [
+            "4",
+            "Sneha",
+            "Eng",
+            "20.69"
+          ],
+          [
+            "8",
+            "Ananya",
+            "Product",
+            "100.00"
+          ],
+          [
+            "5",
+            "Kabir",
+            "Sales",
+            "35.85"
+          ],
+          [
+            "6",
+            "Meera",
+            "Sales",
+            "32.08"
+          ],
+          [
+            "7",
+            "Vikram",
+            "Sales",
+            "32.08"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "dept_pct"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "Eng",
+            "29.41"
+          ],
+          [
+            "11",
+            "Arjun",
+            "Eng",
+            "25.49"
+          ],
+          [
+            "12",
+            "Neha",
+            "Eng",
+            "25.49"
+          ],
+          [
+            "13",
+            "Sid",
+            "Eng",
+            "19.61"
+          ],
+          [
+            "14",
+            "Tara",
+            "HR",
+            "53.57"
+          ],
+          [
+            "15",
+            "Om",
+            "HR",
+            "46.43"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p04",
+    "title": "Percentage of Department Payroll per Employee",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Section 3.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For every employee, calculate `gap_to_top` as `MAX(salary) OVER (PARTITION BY department) - salary`. Return `emp_id`, `emp_name`, `department`, `salary`, and `gap_to_top`, ordered by `department` ascending, `gap_to_top` ascending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, department, salary\nFROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, department, salary,\n       MAX(salary) OVER (PARTITION BY department) - salary AS gap_to_top\nFROM emp_salaries\nORDER BY department ASC, gap_to_top ASC, emp_id ASC;",
+    "editorial": "Using `MAX(salary) OVER (PARTITION BY department)` computes the department ceiling on every row cleanly.",
+    "hints": [
+      "Subtract `salary` from `MAX(salary) OVER (PARTITION BY department)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Window MAX"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "salary",
+          "gap_to_top"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "Eng",
+            "120000.00",
+            "0.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "Eng",
+            "120000.00",
+            "0.00"
+          ],
+          [
+            "3",
+            "Rohan",
+            "Eng",
+            "105000.00",
+            "15000.00"
+          ],
+          [
+            "4",
+            "Sneha",
+            "Eng",
+            "90000.00",
+            "30000.00"
+          ],
+          [
+            "8",
+            "Ananya",
+            "Product",
+            "110000.00",
+            "0.00"
+          ],
+          [
+            "5",
+            "Kabir",
+            "Sales",
+            "95000.00",
+            "0.00"
+          ],
+          [
+            "6",
+            "Meera",
+            "Sales",
+            "85000.00",
+            "10000.00"
+          ],
+          [
+            "7",
+            "Vikram",
+            "Sales",
+            "85000.00",
+            "10000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "salary",
+          "gap_to_top"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "Eng",
+            "150000.00",
+            "0.00"
+          ],
+          [
+            "11",
+            "Arjun",
+            "Eng",
+            "130000.00",
+            "20000.00"
+          ],
+          [
+            "12",
+            "Neha",
+            "Eng",
+            "130000.00",
+            "20000.00"
+          ],
+          [
+            "13",
+            "Sid",
+            "Eng",
+            "100000.00",
+            "50000.00"
+          ],
+          [
+            "14",
+            "Tara",
+            "HR",
+            "75000.00",
+            "0.00"
+          ],
+          [
+            "15",
+            "Om",
+            "HR",
+            "65000.00",
+            "10000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p05",
+    "title": "Difference Between Each Employee and Highest Salary in Department",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Section 3.2 Problems",
+    "difficulty": "EASY",
+    "description": "Within each `department`, rank employees by `salary` descending (tie-break `ROW_NUMBER` by `emp_id` ascending). Return `emp_id`, `department`, `salary`, `rn`, `rk`, and `drk` (`ROW_NUMBER`, `RANK`, `DENSE_RANK`), ordered by `department` ascending, `salary` descending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, department, salary\nFROM emp_salaries",
+    "referenceSql": "SELECT emp_id, department, salary,\n       ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC, emp_id ASC) AS rn,\n       RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rk,\n       DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS drk\nFROM emp_salaries\nORDER BY department ASC, salary DESC, emp_id ASC;",
+    "editorial": "Notice how ties behave: `ROW_NUMBER` gives 1,2,3; `RANK` gives 1,1,3 (gaps); `DENSE_RANK` gives 1,1,2 (no gaps).",
+    "hints": [
+      "Pass `ORDER BY salary DESC, emp_id ASC` to `ROW_NUMBER()`, and `ORDER BY salary DESC` to `RANK()` and `DENSE_RANK()`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ROW_NUMBER",
+      "RANK",
+      "DENSE_RANK"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "department",
+          "salary",
+          "rn",
+          "rk",
+          "drk"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Eng",
+            "120000.00",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "2",
+            "Eng",
+            "120000.00",
+            "2",
+            "1",
+            "1"
+          ],
+          [
+            "3",
+            "Eng",
+            "105000.00",
+            "3",
+            "3",
+            "2"
+          ],
+          [
+            "4",
+            "Eng",
+            "90000.00",
+            "4",
+            "4",
+            "3"
+          ],
+          [
+            "8",
+            "Product",
+            "110000.00",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "5",
+            "Sales",
+            "95000.00",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "6",
+            "Sales",
+            "85000.00",
+            "2",
+            "2",
+            "2"
+          ],
+          [
+            "7",
+            "Sales",
+            "85000.00",
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "department",
+          "salary",
+          "rn",
+          "rk",
+          "drk"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Eng",
+            "150000.00",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "11",
+            "Eng",
+            "130000.00",
+            "2",
+            "2",
+            "2"
+          ],
+          [
+            "12",
+            "Eng",
+            "130000.00",
+            "3",
+            "2",
+            "2"
+          ],
+          [
+            "13",
+            "Eng",
+            "100000.00",
+            "4",
+            "4",
+            "3"
+          ],
+          [
+            "14",
+            "HR",
+            "75000.00",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "15",
+            "HR",
+            "65000.00",
+            "2",
+            "2",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p06",
+    "title": "Compare ROW_NUMBER, RANK, and DENSE_RANK",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Section 3.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Find all employees whose salary is in the **top 2 distinct salaries** of their department (include ties!). Return `department`, `emp_name`, and `salary`, ordered by `department` ascending, `salary` descending, `emp_name` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "WITH ranked AS (\n    SELECT department, emp_name, salary,\n           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS drk\n    FROM emp_salaries\n)\nSELECT department, emp_name, salary FROM ranked",
+    "referenceSql": "WITH ranked AS (\n    SELECT department, emp_name, salary,\n           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS drk\n    FROM emp_salaries\n)\nSELECT department, emp_name, salary\nFROM ranked\nWHERE drk <= 2\nORDER BY department ASC, salary DESC, emp_name ASC;",
+    "editorial": "Always use `DENSE_RANK()` (not `ROW_NUMBER()` or `RANK()`) when asked for the top N **distinct** salaries per group!",
+    "hints": [
+      "Window functions cannot be filtered in `WHERE` directly — wrap in a CTE.",
+      "Use `DENSE_RANK() <= 2`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Google",
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "DENSE_RANK",
+      "Top-N per Group"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "Aarav",
+            "120000.00"
+          ],
+          [
+            "Eng",
+            "Diya",
+            "120000.00"
+          ],
+          [
+            "Eng",
+            "Rohan",
+            "105000.00"
+          ],
+          [
+            "Product",
+            "Ananya",
+            "110000.00"
+          ],
+          [
+            "Sales",
+            "Kabir",
+            "95000.00"
+          ],
+          [
+            "Sales",
+            "Meera",
+            "85000.00"
+          ],
+          [
+            "Sales",
+            "Vikram",
+            "85000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "Priya",
+            "150000.00"
+          ],
+          [
+            "Eng",
+            "Arjun",
+            "130000.00"
+          ],
+          [
+            "Eng",
+            "Neha",
+            "130000.00"
+          ],
+          [
+            "HR",
+            "Tara",
+            "75000.00"
+          ],
+          [
+            "HR",
+            "Om",
+            "65000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p07",
+    "title": "Top 2 Distinct Salaries per Department (LeetCode 185 Pattern)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Section 3.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "The `raw_contacts` table has duplicate rows per `email`. Return only the **most recently updated** row (`updated_at` descending, tie-break `id` descending) for each `email`. Return `id`, `email`, `full_name`, and `updated_at`, ordered by `email` ascending.",
+    "schemaSql": "CREATE TABLE raw_contacts (\n    id INT PRIMARY KEY,\n    email VARCHAR(100),\n    full_name VARCHAR(80),\n    updated_at TIMESTAMP\n);",
+    "schemaDisplay": "raw_contacts(id, email, full_name, updated_at)",
+    "starterSql": "WITH ranked AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC) AS rn\n    FROM raw_contacts\n)\nSELECT id, email, full_name, updated_at FROM ranked",
+    "referenceSql": "WITH ranked AS (\n    SELECT id, email, full_name, updated_at,\n           ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC) AS rn\n    FROM raw_contacts\n)\nSELECT id, email, full_name, updated_at\nFROM ranked\nWHERE rn = 1\nORDER BY email ASC;",
+    "editorial": "`ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC)` followed by `WHERE rn = 1` is the #1 SQL deduplication pattern in production.",
+    "hints": [
+      "Partition by `email`, order by `updated_at DESC, id DESC`, keep `rn = 1`."
+    ],
+    "companyTags": [
+      "Google",
+      "Uber"
+    ],
+    "topicTags": [
+      "Deduplication",
+      "ROW_NUMBER"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO raw_contacts VALUES\n(1, 'alice@x.com', 'Alice Old', '2024-01-01 10:00:00'),\n(2, 'alice@x.com', 'Alice Latest', '2024-03-01 12:00:00'),\n(3, 'bob@x.com', 'Bob Only', '2024-02-01 09:00:00'),\n(4, 'carol@x.com', 'Carol V1', '2024-01-15 08:00:00'),\n(5, 'carol@x.com', 'Carol V2', '2024-02-20 11:00:00'),\n(6, 'carol@x.com', 'Carol V3', '2024-03-10 15:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "email",
+          "full_name",
+          "updated_at"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "alice@x.com",
+            "Alice Latest",
+            "2024-03-01 12:00:00"
+          ],
+          [
+            "3",
+            "bob@x.com",
+            "Bob Only",
+            "2024-02-01 09:00:00"
+          ],
+          [
+            "6",
+            "carol@x.com",
+            "Carol V3",
+            "2024-03-10 15:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO raw_contacts VALUES\n(10, 'dev@y.com', 'Dev First', '2024-01-01 00:00:00'),\n(11, 'dev@y.com', 'Dev Second', '2024-05-01 00:00:00'),\n(12, 'eve@y.com', 'Eve', '2024-02-01 00:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "email",
+          "full_name",
+          "updated_at"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "dev@y.com",
+            "Dev Second",
+            "2024-05-01 00:00:00"
+          ],
+          [
+            "12",
+            "eve@y.com",
+            "Eve",
+            "2024-02-01 00:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p08",
+    "title": "Deduplicate Contacts Keeping Latest Record per Email",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Section 3.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For every department that has at least 2 distinct salaries, return `department` and its exact **2nd highest distinct salary** (`second_salary`), ordered by `department` ascending. Return one row per qualifying department.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "WITH r AS (\n    SELECT department, salary, DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS drk\n    FROM emp_salaries\n)\nSELECT DISTINCT department, salary AS second_salary FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT department, salary,\n           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS drk\n    FROM emp_salaries\n)\nSELECT DISTINCT department, salary AS second_salary\nFROM r\nWHERE drk = 2\nORDER BY department ASC;",
+    "editorial": "Notice `DISTINCT` is critical in case two employees tie for the 2nd highest salary in the same department!",
+    "hints": [
+      "Use `DENSE_RANK() = 2` and `SELECT DISTINCT department, salary`."
+    ],
+    "companyTags": [
+      "Microsoft",
+      "Flipkart"
+    ],
+    "topicTags": [
+      "DENSE_RANK",
+      "Nth Highest"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "second_salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "105000.00"
+          ],
+          [
+            "Sales",
+            "85000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "second_salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "130000.00"
+          ],
+          [
+            "HR",
+            "65000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p09",
+    "title": "Second Highest Salary per Department (NULL-Safe)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Section 3.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Divide all employees into 4 salary quartiles (`quartile = NTILE(4) OVER (ORDER BY salary DESC, emp_id ASC)`). Return `emp_id`, `emp_name`, `salary`, and `quartile`, ordered by `quartile` ascending, `salary` descending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, salary\nFROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, salary,\n       NTILE(4) OVER (ORDER BY salary DESC, emp_id ASC) AS quartile\nFROM emp_salaries\nORDER BY quartile ASC, salary DESC, emp_id ASC;",
+    "editorial": "`NTILE(k)` splits sorted rows into `k` roughly equal-sized buckets numbered `1..k`.",
+    "hints": [
+      "Use `NTILE(4) OVER (ORDER BY salary DESC, emp_id ASC)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "NTILE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "salary",
+          "quartile"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "120000.00",
+            "1"
+          ],
+          [
+            "2",
+            "Diya",
+            "120000.00",
+            "1"
+          ],
+          [
+            "8",
+            "Ananya",
+            "110000.00",
+            "2"
+          ],
+          [
+            "3",
+            "Rohan",
+            "105000.00",
+            "2"
+          ],
+          [
+            "5",
+            "Kabir",
+            "95000.00",
+            "3"
+          ],
+          [
+            "4",
+            "Sneha",
+            "90000.00",
+            "3"
+          ],
+          [
+            "6",
+            "Meera",
+            "85000.00",
+            "4"
+          ],
+          [
+            "7",
+            "Vikram",
+            "85000.00",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "salary",
+          "quartile"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "150000.00",
+            "1"
+          ],
+          [
+            "11",
+            "Arjun",
+            "130000.00",
+            "1"
+          ],
+          [
+            "12",
+            "Neha",
+            "130000.00",
+            "2"
+          ],
+          [
+            "13",
+            "Sid",
+            "100000.00",
+            "2"
+          ],
+          [
+            "14",
+            "Tara",
+            "75000.00",
+            "3"
+          ],
+          [
+            "15",
+            "Om",
+            "65000.00",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p10",
+    "title": "Salary Quartiles with NTILE(4)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Section 3.2 Problems",
+    "difficulty": "EASY",
+    "description": "Find the earliest hired employee in each department (tie-break by `emp_id` ascending). Return `department`, `emp_id`, `emp_name`, and `hire_date`, ordered by `department` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "WITH ranked AS (\n    SELECT department, emp_id, emp_name, hire_date,\n           ROW_NUMBER() OVER (PARTITION BY department ORDER BY hire_date ASC, emp_id ASC) AS rn\n    FROM emp_salaries\n)\nSELECT department, emp_id, emp_name, hire_date FROM ranked",
+    "referenceSql": "WITH ranked AS (\n    SELECT department, emp_id, emp_name, hire_date,\n           ROW_NUMBER() OVER (PARTITION BY department ORDER BY hire_date ASC, emp_id ASC) AS rn\n    FROM emp_salaries\n)\nSELECT department, emp_id, emp_name, hire_date\nFROM ranked\nWHERE rn = 1\nORDER BY department ASC;",
+    "editorial": "Using `ROW_NUMBER()` with `ORDER BY hire_date ASC, emp_id ASC` picks exactly one deterministic earliest hire per department.",
+    "hints": [
+      "Keep `rn = 1` from `ROW_NUMBER() OVER (PARTITION BY department ORDER BY hire_date ASC, emp_id ASC)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ROW_NUMBER",
+      "Top-1 per Group"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_id",
+          "emp_name",
+          "hire_date"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "1",
+            "Aarav",
+            "2022-01-10"
+          ],
+          [
+            "Product",
+            "8",
+            "Ananya",
+            "2022-09-01"
+          ],
+          [
+            "Sales",
+            "5",
+            "Kabir",
+            "2022-03-01"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_id",
+          "emp_name",
+          "hire_date"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "10",
+            "Priya",
+            "2021-01-01"
+          ],
+          [
+            "HR",
+            "14",
+            "Tara",
+            "2022-03-01"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p11",
+    "title": "Earliest Hire per Department",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Section 3.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For each store and `sale_date`, compute `prev_revenue` (`LAG(revenue)`) and `rev_diff` (`revenue - LAG(revenue)`). Return `store_id`, `sale_date`, `revenue`, `prev_revenue`, and `rev_diff`, ordered by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "SELECT store_id, sale_date, revenue\nFROM daily_sales",
+    "referenceSql": "SELECT store_id, sale_date, revenue,\n       LAG(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS prev_revenue,\n       revenue - LAG(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS rev_diff\nFROM daily_sales\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "`LAG(revenue) OVER (PARTITION BY store_id ORDER BY sale_date)` reads the previous day's value cleanly without a self-join.",
+    "hints": [
+      "Always `PARTITION BY store_id` so store 2's first day does not pull store 1's last day!"
+    ],
+    "companyTags": [
+      "Amazon",
+      "Bloomberg"
+    ],
+    "topicTags": [
+      "LAG",
+      "Period-over-Period"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "prev_revenue",
+          "rev_diff"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "200.00",
+            "-50.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "150.00",
+            "150.00"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "300.00",
+            "-50.00"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "400.00",
+            "-50.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "350.00",
+            "150.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "prev_revenue",
+          "rev_diff"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "50.00",
+            "50.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "300.00",
+            "0.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p12",
+    "title": "Day-over-Day Revenue Change per Store (LAG)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Section 3.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Return `store_id`, `sale_date`, and `revenue` for days where a store's `revenue` was strictly higher than its previous recorded day's revenue. Order by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "WITH prev_sales AS (\n    SELECT store_id, sale_date, revenue,\n           LAG(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS prev_rev\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue FROM prev_sales",
+    "referenceSql": "WITH prev_sales AS (\n    SELECT store_id, sale_date, revenue,\n           LAG(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS prev_rev\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue\nFROM prev_sales\nWHERE revenue > prev_rev\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "On the first day, `prev_rev` is `NULL`, so `revenue > NULL` is `UNKNOWN` and automatically excluded.",
+    "hints": [
+      "Compute `LAG(revenue)` inside a CTE and filter `WHERE revenue > prev_rev`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "LAG",
+      "CTE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-02",
+            "200.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-02",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p13",
+    "title": "Days Where Revenue Strictly Increased Over Previous Day",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Section 3.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For each event in `user_events`, compute `next_event_type` and `minutes_to_next` (`ROUND(EXTRACT(EPOCH FROM (LEAD(event_time) OVER (...) - event_time)) / 60.0, 1)`) within the same `user_id` ordered by `event_time`. Return `event_id`, `user_id`, `event_type`, `next_event_type`, and `minutes_to_next`, ordered by `user_id` ascending, `event_time` ascending.",
+    "schemaSql": "CREATE TABLE user_events (\n    event_id INT PRIMARY KEY,\n    user_id INT,\n    event_type VARCHAR(30),\n    event_time TIMESTAMP\n);",
+    "schemaDisplay": "user_events(event_id, user_id, event_type, event_time)",
+    "starterSql": "SELECT event_id, user_id, event_type\nFROM user_events",
+    "referenceSql": "SELECT event_id, user_id, event_type,\n       LEAD(event_type) OVER (PARTITION BY user_id ORDER BY event_time) AS next_event_type,\n       ROUND(EXTRACT(EPOCH FROM (LEAD(event_time) OVER (PARTITION BY user_id ORDER BY event_time) - event_time)) / 60.0, 1) AS minutes_to_next\nFROM user_events\nORDER BY user_id ASC, event_time ASC;",
+    "editorial": "`LEAD()` peeks forward to the user's next chronological event; subtracting timestamps and dividing epoch seconds by `60.0` gives exact minutes.",
+    "hints": [
+      "Use `LEAD(event_type)` and `LEAD(event_time)` partitioned by `user_id` ordered by `event_time`."
+    ],
+    "companyTags": [
+      "Uber",
+      "Meta"
+    ],
+    "topicTags": [
+      "LEAD",
+      "Time Intervals"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(1, 1, 'login', '2024-03-01 10:00:00'),\n(2, 1, 'click', '2024-03-01 10:10:00'),\n(3, 1, 'click', '2024-03-01 10:25:00'),\n(4, 1, 'login', '2024-03-01 11:30:00'),\n(5, 1, 'purchase', '2024-03-01 11:45:00'),\n(6, 2, 'login', '2024-03-01 09:00:00'),\n(7, 2, 'purchase', '2024-03-01 09:20:00'),\n(8, 2, 'logout', '2024-03-01 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "event_id",
+          "user_id",
+          "event_type",
+          "next_event_type",
+          "minutes_to_next"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "1",
+            "login",
+            "click",
+            "10.0"
+          ],
+          [
+            "2",
+            "1",
+            "click",
+            "click",
+            "15.0"
+          ],
+          [
+            "3",
+            "1",
+            "click",
+            "login",
+            "65.0"
+          ],
+          [
+            "4",
+            "1",
+            "login",
+            "purchase",
+            "15.0"
+          ],
+          [
+            "5",
+            "1",
+            "purchase",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "6",
+            "2",
+            "login",
+            "purchase",
+            "20.0"
+          ],
+          [
+            "7",
+            "2",
+            "purchase",
+            "logout",
+            "160.0"
+          ],
+          [
+            "8",
+            "2",
+            "logout",
+            "NULL",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(10, 5, 'login', '2024-04-01 08:00:00'),\n(11, 5, 'click', '2024-04-01 08:40:00'),\n(12, 5, 'purchase', '2024-04-01 08:50:00'),\n(13, 5, 'logout', '2024-04-01 09:05:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "event_id",
+          "user_id",
+          "event_type",
+          "next_event_type",
+          "minutes_to_next"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "5",
+            "login",
+            "click",
+            "40.0"
+          ],
+          [
+            "11",
+            "5",
+            "click",
+            "purchase",
+            "10.0"
+          ],
+          [
+            "12",
+            "5",
+            "purchase",
+            "logout",
+            "15.0"
+          ],
+          [
+            "13",
+            "5",
+            "logout",
+            "NULL",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p14",
+    "title": "Time Until Next Event per User (LEAD)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Section 3.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For each row in `daily_sales`, return `store_id`, `sale_date`, `revenue`, `first_day_rev` (`FIRST_VALUE`), and `last_day_rev` (`LAST_VALUE` across the **entire** store partition!). Order by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "SELECT store_id, sale_date, revenue\nFROM daily_sales",
+    "referenceSql": "SELECT store_id, sale_date, revenue,\n       FIRST_VALUE(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS first_day_rev,\n       LAST_VALUE(revenue) OVER (\n           PARTITION BY store_id ORDER BY sale_date\n           ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\n       ) AS last_day_rev\nFROM daily_sales\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "FAMOUS INTERVIEW TRAP: By default, `LAST_VALUE()` only looks up to `CURRENT ROW` (returning the current row's own value!). You MUST specify `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.",
+    "hints": [
+      "Why does plain `LAST_VALUE(revenue) OVER (PARTITION BY store_id ORDER BY sale_date)` fail?",
+      "Add `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`!"
+    ],
+    "companyTags": [
+      "Google",
+      "Amazon"
+    ],
+    "topicTags": [
+      "FIRST_VALUE",
+      "LAST_VALUE Frame Trap"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "first_day_rev",
+          "last_day_rev"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "100.00",
+            "250.00"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "100.00",
+            "250.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "100.00",
+            "250.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "100.00",
+            "250.00"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "100.00",
+            "250.00"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "400.00",
+            "500.00"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "400.00",
+            "500.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "400.00",
+            "500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "first_day_rev",
+          "last_day_rev"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "50.00",
+            "200.00"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "50.00",
+            "200.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "50.00",
+            "200.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "300.00",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "300.00",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p15",
+    "title": "First and Last Day Revenue per Store (LAST_VALUE Frame Trap!)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Section 3.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Compute day-over-day percentage revenue growth `growth_pct = ROUND(100.0 * (revenue - prev_rev) / NULLIF(prev_rev, 0), 2)` for each store (return `NULL` on the first day). Return `store_id`, `sale_date`, `revenue`, and `growth_pct`, ordered by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "WITH s AS (\n    SELECT store_id, sale_date, revenue,\n           LAG(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS prev_rev\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue FROM s",
+    "referenceSql": "WITH s AS (\n    SELECT store_id, sale_date, revenue,\n           LAG(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS prev_rev\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue,\n       ROUND(100.0 * (revenue - prev_rev) / NULLIF(prev_rev, 0), 2) AS growth_pct\nFROM s\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "Combines `LAG()`, `100.0 *` decimal arithmetic, and `NULLIF(prev_rev, 0)` protection.",
+    "hints": [
+      "Compute `prev_rev` with `LAG(revenue)` in a CTE first.",
+      "Use `ROUND(100.0 * (revenue - prev_rev) / NULLIF(prev_rev, 0), 2)`."
+    ],
+    "companyTags": [
+      "Stripe",
+      "Goldman Sachs"
+    ],
+    "topicTags": [
+      "LAG",
+      "Growth Rate"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "growth_pct"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "NULL"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "-25.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "-16.67"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "NULL"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "-12.50"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "42.86"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "growth_pct"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "NULL"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "100.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "NULL"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "0.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p16",
+    "title": "Percentage Growth vs Previous Day per Store",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Section 3.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Find all `event_id` and `user_id` of `'purchase'` events whose **immediately preceding** event for that same user was `'click'`. Order by `event_id` ascending.",
+    "schemaSql": "CREATE TABLE user_events (\n    event_id INT PRIMARY KEY,\n    user_id INT,\n    event_type VARCHAR(30),\n    event_time TIMESTAMP\n);",
+    "schemaDisplay": "user_events(event_id, user_id, event_type, event_time)",
+    "starterSql": "WITH e AS (\n    SELECT event_id, user_id, event_type,\n           LAG(event_type) OVER (PARTITION BY user_id ORDER BY event_time) AS prev_type\n    FROM user_events\n)\nSELECT event_id, user_id FROM e",
+    "referenceSql": "WITH e AS (\n    SELECT event_id, user_id, event_type,\n           LAG(event_type) OVER (PARTITION BY user_id ORDER BY event_time) AS prev_type\n    FROM user_events\n)\nSELECT event_id, user_id\nFROM e\nWHERE event_type = 'purchase' AND prev_type = 'click'\nORDER BY event_id ASC;",
+    "editorial": "Funnel sequence detection with `LAG(event_type)` finds exact adjacent state transitions cleanly.",
+    "hints": [
+      "Use `LAG(event_type) OVER (PARTITION BY user_id ORDER BY event_time)`.",
+      "Filter `event_type = 'purchase' AND prev_type = 'click'`."
+    ],
+    "companyTags": [
+      "Flipkart",
+      "Razorpay"
+    ],
+    "topicTags": [
+      "LAG",
+      "State Transitions"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(1, 1, 'login', '2024-03-01 10:00:00'),\n(2, 1, 'click', '2024-03-01 10:10:00'),\n(3, 1, 'click', '2024-03-01 10:25:00'),\n(4, 1, 'login', '2024-03-01 11:30:00'),\n(5, 1, 'purchase', '2024-03-01 11:45:00'),\n(6, 2, 'login', '2024-03-01 09:00:00'),\n(7, 2, 'purchase', '2024-03-01 09:20:00'),\n(8, 2, 'logout', '2024-03-01 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "event_id",
+          "user_id"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(10, 5, 'login', '2024-04-01 08:00:00'),\n(11, 5, 'click', '2024-04-01 08:40:00'),\n(12, 5, 'purchase', '2024-04-01 08:50:00'),\n(13, 5, 'logout', '2024-04-01 09:05:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "event_id",
+          "user_id"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "5"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p17",
+    "title": "Users Who Clicked Immediately Before Purchasing",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Section 3.4 Problems",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Using the Gaps & Islands technique (`login_date - ROW_NUMBER() OVER (...)`), find every consecutive login streak per user with length >= 2 days. Return `user_id`, `streak_start`, `streak_end`, and `streak_days`, ordered by `user_id` ascending, `streak_start` ascending.",
+    "schemaSql": "CREATE TABLE user_logins (\n    user_id INT,\n    login_date DATE,\n    PRIMARY KEY (user_id, login_date)\n);",
+    "schemaDisplay": "user_logins(user_id, login_date)",
+    "starterSql": "WITH islands AS (\n    SELECT user_id, login_date,\n           login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::INT AS grp\n    FROM user_logins\n)\nSELECT user_id FROM islands",
+    "referenceSql": "WITH islands AS (\n    SELECT user_id, login_date,\n           login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::INT AS grp\n    FROM user_logins\n)\nSELECT user_id,\n       MIN(login_date) AS streak_start,\n       MAX(login_date) AS streak_end,\n       COUNT(*) AS streak_days\nFROM islands\nGROUP BY user_id, grp\nHAVING COUNT(*) >= 2\nORDER BY user_id ASC, streak_start ASC;",
+    "editorial": "Core FAANG Gaps & Islands insight: for consecutive dates, `login_date - ROW_NUMBER()` produces the exact same constant anchor date `grp`! Grouping by `(user_id, grp)` collapses each streak cleanly.",
+    "hints": [
+      "Subtract `ROW_NUMBER()::INT` from `login_date` partitioned by `user_id`.",
+      "Group by `(user_id, grp)` and keep `HAVING COUNT(*) >= 2`."
+    ],
+    "companyTags": [
+      "Meta",
+      "Amazon",
+      "PhonePe"
+    ],
+    "topicTags": [
+      "Gaps & Islands",
+      "ROW_NUMBER"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(1, '2024-03-01'), (1, '2024-03-02'), (1, '2024-03-03'), (1, '2024-03-04'),\n(1, '2024-03-06'), (1, '2024-03-07'),\n(2, '2024-03-01'), (2, '2024-03-03'), (2, '2024-03-04'), (2, '2024-03-05'),\n(3, '2024-03-02'), (3, '2024-03-05');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "streak_start",
+          "streak_end",
+          "streak_days"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "2024-03-04",
+            "4"
+          ],
+          [
+            "1",
+            "2024-03-06",
+            "2024-03-07",
+            "2"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "2024-03-05",
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(10, '2024-05-01'), (10, '2024-05-02'), (10, '2024-05-03'),\n(11, '2024-05-01'), (11, '2024-05-02'), (11, '2024-05-04'), (11, '2024-05-05'), (11, '2024-05-06'), (11, '2024-05-07');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "streak_start",
+          "streak_end",
+          "streak_days"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "2024-05-01",
+            "2024-05-03",
+            "3"
+          ],
+          [
+            "11",
+            "2024-05-01",
+            "2024-05-02",
+            "2"
+          ],
+          [
+            "11",
+            "2024-05-04",
+            "2024-05-07",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p18",
+    "title": "Consecutive Login Streaks (Gaps & Islands)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Section 3.4 Problems",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Find the **longest** consecutive login streak length (`max_streak_days`) for each `user_id` in `user_logins`, ordered by `max_streak_days` descending, `user_id` ascending.",
+    "schemaSql": "CREATE TABLE user_logins (\n    user_id INT,\n    login_date DATE,\n    PRIMARY KEY (user_id, login_date)\n);",
+    "schemaDisplay": "user_logins(user_id, login_date)",
+    "starterSql": "WITH islands AS (\n    SELECT user_id, login_date,\n           login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::INT AS grp\n    FROM user_logins\n), streaks AS (\n    SELECT user_id, COUNT(*) AS streak_days FROM islands GROUP BY user_id, grp\n)\nSELECT user_id, MAX(streak_days) AS max_streak_days FROM streaks GROUP BY user_id",
+    "referenceSql": "WITH islands AS (\n    SELECT user_id, login_date,\n           login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::INT AS grp\n    FROM user_logins\n), streaks AS (\n    SELECT user_id, COUNT(*) AS streak_days\n    FROM islands\n    GROUP BY user_id, grp\n)\nSELECT user_id, MAX(streak_days) AS max_streak_days\nFROM streaks\nGROUP BY user_id\nORDER BY max_streak_days DESC, user_id ASC;",
+    "editorial": "Layer one more `GROUP BY user_id` taking `MAX(streak_days)` on top of the Gaps & Islands streaks CTE.",
+    "hints": [
+      "First compute all streaks using `login_date - ROW_NUMBER()::INT`.",
+      "Then take `MAX(streak_days)` per `user_id`."
+    ],
+    "companyTags": [
+      "Google",
+      "LinkedIn"
+    ],
+    "topicTags": [
+      "Gaps & Islands",
+      "MAX"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(1, '2024-03-01'), (1, '2024-03-02'), (1, '2024-03-03'), (1, '2024-03-04'),\n(1, '2024-03-06'), (1, '2024-03-07'),\n(2, '2024-03-01'), (2, '2024-03-03'), (2, '2024-03-04'), (2, '2024-03-05'),\n(3, '2024-03-02'), (3, '2024-03-05');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "max_streak_days"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "3"
+          ],
+          [
+            "3",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(10, '2024-05-01'), (10, '2024-05-02'), (10, '2024-05-03'),\n(11, '2024-05-01'), (11, '2024-05-02'), (11, '2024-05-04'), (11, '2024-05-05'), (11, '2024-05-06'), (11, '2024-05-07');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "max_streak_days"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "4"
+          ],
+          [
+            "10",
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p19",
+    "title": "Longest Login Streak per User",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Section 3.4 Problems",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Assign a sequential `session_num` (1, 2, 3, ...) to each user's events in `user_events` where a **new session** starts whenever the gap from the user's previous event is **strictly greater than 30 minutes** (or on their first event). Return `event_id`, `user_id`, `event_type`, and `session_num`, ordered by `user_id` ascending, `event_time` ascending.",
+    "schemaSql": "CREATE TABLE user_events (\n    event_id INT PRIMARY KEY,\n    user_id INT,\n    event_type VARCHAR(30),\n    event_time TIMESTAMP\n);",
+    "schemaDisplay": "user_events(event_id, user_id, event_type, event_time)",
+    "starterSql": "WITH flagged AS (\n    SELECT event_id, user_id, event_type, event_time,\n           CASE WHEN LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) IS NULL\n                  OR event_time - LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) > INTERVAL '30 minutes'\n                THEN 1 ELSE 0 END AS is_new_session\n    FROM user_events\n)\nSELECT event_id, user_id, event_type FROM flagged",
+    "referenceSql": "WITH flagged AS (\n    SELECT event_id, user_id, event_type, event_time,\n           CASE WHEN LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) IS NULL\n                  OR event_time - LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) > INTERVAL '30 minutes'\n                THEN 1 ELSE 0 END AS is_new_session\n    FROM user_events\n)\nSELECT event_id, user_id, event_type,\n       SUM(is_new_session) OVER (PARTITION BY user_id ORDER BY event_time ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_num\nFROM flagged\nORDER BY user_id ASC, event_time ASC;",
+    "editorial": "Sessionization pattern: Step 1 flags `is_new_session = 1` using `LAG(event_time)` and `INTERVAL '30 minutes'`; Step 2 computes a running `SUM(is_new_session)` to generate session IDs 1, 2, 3...",
+    "hints": [
+      "Flag rows with `1` when `prev_time IS NULL` or gap `> INTERVAL '30 minutes'`.",
+      "Take cumulative `SUM(is_new_session)` per user ordered by `event_time`."
+    ],
+    "companyTags": [
+      "Google",
+      "Uber",
+      "Meta"
+    ],
+    "topicTags": [
+      "Sessionization",
+      "LAG + Running SUM"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(1, 1, 'login', '2024-03-01 10:00:00'),\n(2, 1, 'click', '2024-03-01 10:10:00'),\n(3, 1, 'click', '2024-03-01 10:25:00'),\n(4, 1, 'login', '2024-03-01 11:30:00'),\n(5, 1, 'purchase', '2024-03-01 11:45:00'),\n(6, 2, 'login', '2024-03-01 09:00:00'),\n(7, 2, 'purchase', '2024-03-01 09:20:00'),\n(8, 2, 'logout', '2024-03-01 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "event_id",
+          "user_id",
+          "event_type",
+          "session_num"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "1",
+            "login",
+            "1"
+          ],
+          [
+            "2",
+            "1",
+            "click",
+            "1"
+          ],
+          [
+            "3",
+            "1",
+            "click",
+            "1"
+          ],
+          [
+            "4",
+            "1",
+            "login",
+            "2"
+          ],
+          [
+            "5",
+            "1",
+            "purchase",
+            "2"
+          ],
+          [
+            "6",
+            "2",
+            "login",
+            "1"
+          ],
+          [
+            "7",
+            "2",
+            "purchase",
+            "1"
+          ],
+          [
+            "8",
+            "2",
+            "logout",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(10, 5, 'login', '2024-04-01 08:00:00'),\n(11, 5, 'click', '2024-04-01 08:40:00'),\n(12, 5, 'purchase', '2024-04-01 08:50:00'),\n(13, 5, 'logout', '2024-04-01 09:05:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "event_id",
+          "user_id",
+          "event_type",
+          "session_num"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "5",
+            "login",
+            "1"
+          ],
+          [
+            "11",
+            "5",
+            "click",
+            "2"
+          ],
+          [
+            "12",
+            "5",
+            "purchase",
+            "2"
+          ],
+          [
+            "13",
+            "5",
+            "logout",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p20",
+    "title": "Sessionization: Group User Events Using 30-Minute Inactivity Timeout",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Section 3.4 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For each user, find their first login date (`first_day`). Calculate the **Day-1 retention rate**: the percentage of users who ALSO logged in on `first_day + 1`, rounded to 2 decimal places as `day1_retention_pct`. Return a single row with `total_users`, `retained_users`, and `day1_retention_pct`.",
+    "schemaSql": "CREATE TABLE user_logins (\n    user_id INT,\n    login_date DATE,\n    PRIMARY KEY (user_id, login_date)\n);",
+    "schemaDisplay": "user_logins(user_id, login_date)",
+    "starterSql": "WITH first_logins AS (\n    SELECT user_id, MIN(login_date) AS first_day FROM user_logins GROUP BY user_id\n)\nSELECT COUNT(*) AS total_users FROM first_logins",
+    "referenceSql": "WITH first_logins AS (\n    SELECT user_id, MIN(login_date) AS first_day\n    FROM user_logins\n    GROUP BY user_id\n)\nSELECT COUNT(*) AS total_users,\n       COUNT(ul.user_id) AS retained_users,\n       ROUND(100.0 * COUNT(ul.user_id) / NULLIF(COUNT(*), 0), 2) AS day1_retention_pct\nFROM first_logins fl\nLEFT JOIN user_logins ul\n  ON ul.user_id = fl.user_id AND ul.login_date = fl.first_day + 1;",
+    "editorial": "Find each user's cohort date `MIN(login_date)` and `LEFT JOIN` back to `user_logins` matching `login_date = first_day + 1`.",
+    "hints": [
+      "Find `MIN(login_date)` per user.",
+      "`LEFT JOIN user_logins` on `user_id` AND `login_date = first_day + 1`."
+    ],
+    "companyTags": [
+      "Meta",
+      "Flipkart"
+    ],
+    "topicTags": [
+      "Retention",
+      "LEFT JOIN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(1, '2024-03-01'), (1, '2024-03-02'), (1, '2024-03-03'), (1, '2024-03-04'),\n(1, '2024-03-06'), (1, '2024-03-07'),\n(2, '2024-03-01'), (2, '2024-03-03'), (2, '2024-03-04'), (2, '2024-03-05'),\n(3, '2024-03-02'), (3, '2024-03-05');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_users",
+          "retained_users",
+          "day1_retention_pct"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "1",
+            "33.33"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(10, '2024-05-01'), (10, '2024-05-02'), (10, '2024-05-03'),\n(11, '2024-05-01'), (11, '2024-05-02'), (11, '2024-05-04'), (11, '2024-05-05'), (11, '2024-05-06'), (11, '2024-05-07');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_users",
+          "retained_users",
+          "day1_retention_pct"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "2",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p21",
+    "title": "Day-1 Login Retention Rate",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Section 3.4 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For each store in `daily_sales`, find the **earliest `sale_date`** on which its cumulative running revenue reached at least `450`. Return `store_id`, `sale_date`, and `running_rev`, ordered by `store_id` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "WITH rs AS (\n    SELECT store_id, sale_date,\n           SUM(revenue) OVER (PARTITION BY store_id ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_rev\n    FROM daily_sales\n)\nSELECT store_id, sale_date, running_rev FROM rs",
+    "referenceSql": "WITH rs AS (\n    SELECT store_id, sale_date,\n           SUM(revenue) OVER (PARTITION BY store_id ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_rev\n    FROM daily_sales\n), reached AS (\n    SELECT store_id, sale_date, running_rev,\n           ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY sale_date) AS rn\n    FROM rs\n    WHERE running_rev >= 450\n)\nSELECT store_id, sale_date, running_rev\nFROM reached\nWHERE rn = 1\nORDER BY store_id ASC;",
+    "editorial": "Chain two window steps: running `SUM` -> filter `>= 450` -> `ROW_NUMBER() = 1` per store.",
+    "hints": [
+      "Compute running total per store first.",
+      "Filter `running_rev >= 450` and pick the earliest row per store with `ROW_NUMBER() = 1`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Stripe"
+    ],
+    "topicTags": [
+      "Running Sum",
+      "Milestone"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "running_rev"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-03",
+            "450.00"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "750.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "running_rev"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "2024-04-02",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p22",
+    "title": "Cumulative Revenue Milestone: First Date Store Hit >= 450",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Section 3.4 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Compute the exact continuous median salary (`median_salary = ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)::NUMERIC, 2)`) for each department in `emp_salaries`. Return `department` and `median_salary`, ordered by `department` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT department\nFROM emp_salaries",
+    "referenceSql": "SELECT department,\n       ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary))::NUMERIC, 2) AS median_salary\nFROM emp_salaries\nGROUP BY department\nORDER BY department ASC;",
+    "editorial": "PostgreSQL's ordered-set aggregate `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)` calculates medians cleanly without manual row-counting.",
+    "hints": [
+      "Use `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)` cast to `::NUMERIC` before `ROUND(..., 2)`."
+    ],
+    "companyTags": [
+      "Google",
+      "Goldman Sachs"
+    ],
+    "topicTags": [
+      "PERCENTILE_CONT",
+      "Median"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "median_salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "112500.00"
+          ],
+          [
+            "Product",
+            "110000.00"
+          ],
+          [
+            "Sales",
+            "85000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "median_salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "130000.00"
+          ],
+          [
+            "HR",
+            "70000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-p23",
+    "title": "Median Salary per Department Using PERCENTILE_CONT",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `emp_id`, `emp_name`, `department`, and `salary` of all employees whose salary ranks in the top 3 distinct salaries company-wide. Order by `salary` descending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "WITH r AS (SELECT *, DENSE_RANK() OVER (ORDER BY salary DESC) AS drk FROM emp_salaries)\nSELECT emp_id, emp_name, department, salary FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT emp_id, emp_name, department, salary,\n           DENSE_RANK() OVER (ORDER BY salary DESC) AS drk\n    FROM emp_salaries\n)\nSELECT emp_id, emp_name, department, salary\nFROM r\nWHERE drk <= 3\nORDER BY salary DESC, emp_id ASC;",
+    "editorial": "No `PARTITION BY` ranks globally across the entire company.",
+    "hints": [
+      "Use `DENSE_RANK() OVER (ORDER BY salary DESC)` and filter `drk <= 3`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DENSE_RANK"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "Eng",
+            "120000.00"
+          ],
+          [
+            "2",
+            "Diya",
+            "Eng",
+            "120000.00"
+          ],
+          [
+            "8",
+            "Ananya",
+            "Product",
+            "110000.00"
+          ],
+          [
+            "3",
+            "Rohan",
+            "Eng",
+            "105000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "Eng",
+            "150000.00"
+          ],
+          [
+            "11",
+            "Arjun",
+            "Eng",
+            "130000.00"
+          ],
+          [
+            "12",
+            "Neha",
+            "Eng",
+            "130000.00"
+          ],
+          [
+            "13",
+            "Sid",
+            "Eng",
+            "100000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb01",
+    "title": "Company-Wide Top 3 Highest Salaries (With Ties)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY",
+    "description": "Show `emp_id`, `emp_name`, `department`, and `dept_headcount` (`COUNT(*) OVER (PARTITION BY department)`) for every employee, ordered by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, department FROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, department,\n       COUNT(*) OVER (PARTITION BY department) AS dept_headcount\nFROM emp_salaries\nORDER BY emp_id ASC;",
+    "editorial": "`COUNT(*) OVER (PARTITION BY department)` attaches group size without collapsing rows.",
+    "hints": [
+      "Use `COUNT(*) OVER (PARTITION BY department)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Window COUNT"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "dept_headcount"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "Eng",
+            "4"
+          ],
+          [
+            "2",
+            "Diya",
+            "Eng",
+            "4"
+          ],
+          [
+            "3",
+            "Rohan",
+            "Eng",
+            "4"
+          ],
+          [
+            "4",
+            "Sneha",
+            "Eng",
+            "4"
+          ],
+          [
+            "5",
+            "Kabir",
+            "Sales",
+            "3"
+          ],
+          [
+            "6",
+            "Meera",
+            "Sales",
+            "3"
+          ],
+          [
+            "7",
+            "Vikram",
+            "Sales",
+            "3"
+          ],
+          [
+            "8",
+            "Ananya",
+            "Product",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "department",
+          "dept_headcount"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "Eng",
+            "4"
+          ],
+          [
+            "11",
+            "Arjun",
+            "Eng",
+            "4"
+          ],
+          [
+            "12",
+            "Neha",
+            "Eng",
+            "4"
+          ],
+          [
+            "13",
+            "Sid",
+            "Eng",
+            "4"
+          ],
+          [
+            "14",
+            "Tara",
+            "HR",
+            "2"
+          ],
+          [
+            "15",
+            "Om",
+            "HR",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb02",
+    "title": "Department Headcount Attached to Every Employee Row",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Show how company headcount grew over time: return `emp_id`, `emp_name`, `hire_date`, and `cumulative_headcount` (`COUNT(*) OVER (ORDER BY hire_date, emp_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`), ordered by `hire_date` ascending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, hire_date FROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, hire_date,\n       COUNT(*) OVER (ORDER BY hire_date ASC, emp_id ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_headcount\nFROM emp_salaries\nORDER BY hire_date ASC, emp_id ASC;",
+    "editorial": "Cumulative `COUNT(*)` over hire date tracks organizational growth.",
+    "hints": [
+      "Order window by `hire_date ASC, emp_id ASC` with `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Running Count"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "hire_date",
+          "cumulative_headcount"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "2022-01-10",
+            "1"
+          ],
+          [
+            "5",
+            "Kabir",
+            "2022-03-01",
+            "2"
+          ],
+          [
+            "2",
+            "Diya",
+            "2022-04-15",
+            "3"
+          ],
+          [
+            "8",
+            "Ananya",
+            "2022-09-01",
+            "4"
+          ],
+          [
+            "6",
+            "Meera",
+            "2023-01-12",
+            "5"
+          ],
+          [
+            "3",
+            "Rohan",
+            "2023-02-01",
+            "6"
+          ],
+          [
+            "7",
+            "Vikram",
+            "2023-06-18",
+            "7"
+          ],
+          [
+            "4",
+            "Sneha",
+            "2023-08-20",
+            "8"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "hire_date",
+          "cumulative_headcount"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "2021-01-01",
+            "1"
+          ],
+          [
+            "14",
+            "Tara",
+            "2022-03-01",
+            "2"
+          ],
+          [
+            "11",
+            "Arjun",
+            "2022-05-01",
+            "3"
+          ],
+          [
+            "12",
+            "Neha",
+            "2022-06-01",
+            "4"
+          ],
+          [
+            "13",
+            "Sid",
+            "2023-01-01",
+            "5"
+          ],
+          [
+            "15",
+            "Om",
+            "2023-04-01",
+            "6"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb03",
+    "title": "Running Headcount Ordered by Hire Date",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For every login after a user's first login, compute `gap_days = login_date - LAG(login_date)`. Return `user_id`, `login_date`, and `gap_days`, ordered by `user_id` ascending, `login_date` ascending.",
+    "schemaSql": "CREATE TABLE user_logins (\n    user_id INT,\n    login_date DATE,\n    PRIMARY KEY (user_id, login_date)\n);",
+    "schemaDisplay": "user_logins(user_id, login_date)",
+    "starterSql": "WITH g AS (\n    SELECT user_id, login_date,\n           login_date - LAG(login_date) OVER (PARTITION BY user_id ORDER BY login_date) AS gap_days\n    FROM user_logins\n)\nSELECT user_id, login_date, gap_days FROM g",
+    "referenceSql": "WITH g AS (\n    SELECT user_id, login_date,\n           login_date - LAG(login_date) OVER (PARTITION BY user_id ORDER BY login_date) AS gap_days\n    FROM user_logins\n)\nSELECT user_id, login_date, gap_days\nFROM g\nWHERE gap_days IS NOT NULL\nORDER BY user_id ASC, login_date ASC;",
+    "editorial": "Subtracting `LAG(login_date)` gives exact integer day gaps.",
+    "hints": [
+      "Filter `gap_days IS NOT NULL` to drop each user's first login."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "LAG",
+      "Date Gap"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(1, '2024-03-01'), (1, '2024-03-02'), (1, '2024-03-03'), (1, '2024-03-04'),\n(1, '2024-03-06'), (1, '2024-03-07'),\n(2, '2024-03-01'), (2, '2024-03-03'), (2, '2024-03-04'), (2, '2024-03-05'),\n(3, '2024-03-02'), (3, '2024-03-05');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "login_date",
+          "gap_days"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-02",
+            "1"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "1"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "1"
+          ],
+          [
+            "1",
+            "2024-03-06",
+            "2"
+          ],
+          [
+            "1",
+            "2024-03-07",
+            "1"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "2"
+          ],
+          [
+            "2",
+            "2024-03-04",
+            "1"
+          ],
+          [
+            "2",
+            "2024-03-05",
+            "1"
+          ],
+          [
+            "3",
+            "2024-03-05",
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(10, '2024-05-01'), (10, '2024-05-02'), (10, '2024-05-03'),\n(11, '2024-05-01'), (11, '2024-05-02'), (11, '2024-05-04'), (11, '2024-05-05'), (11, '2024-05-06'), (11, '2024-05-07');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "login_date",
+          "gap_days"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "2024-05-02",
+            "1"
+          ],
+          [
+            "10",
+            "2024-05-03",
+            "1"
+          ],
+          [
+            "11",
+            "2024-05-02",
+            "1"
+          ],
+          [
+            "11",
+            "2024-05-04",
+            "2"
+          ],
+          [
+            "11",
+            "2024-05-05",
+            "1"
+          ],
+          [
+            "11",
+            "2024-05-06",
+            "1"
+          ],
+          [
+            "11",
+            "2024-05-07",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb04",
+    "title": "Days Between Consecutive Logins per User",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY",
+    "description": "For each store, return the single day (`store_id`, `sale_date`, `revenue`) with the highest revenue (break ties by earliest `sale_date`). Order by `store_id` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "WITH r AS (\n    SELECT store_id, sale_date, revenue,\n           ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY revenue DESC, sale_date ASC) AS rn\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT store_id, sale_date, revenue,\n           ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY revenue DESC, sale_date ASC) AS rn\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue\nFROM r\nWHERE rn = 1\nORDER BY store_id ASC;",
+    "editorial": "Top-1 per group with deterministic tie-breaker `sale_date ASC`.",
+    "hints": [
+      "Use `ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY revenue DESC, sale_date ASC)` and filter `rn = 1`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ROW_NUMBER",
+      "Top-1"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-04",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-03",
+            "200.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb05",
+    "title": "Highest Revenue Day per Store",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For every row in `daily_sales`, compute `diff_from_day1 = revenue - FIRST_VALUE(revenue) OVER (PARTITION BY store_id ORDER BY sale_date)`. Return `store_id`, `sale_date`, `revenue`, and `diff_from_day1`, ordered by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "SELECT store_id, sale_date, revenue FROM daily_sales",
+    "referenceSql": "SELECT store_id, sale_date, revenue,\n       revenue - FIRST_VALUE(revenue) OVER (PARTITION BY store_id ORDER BY sale_date) AS diff_from_day1\nFROM daily_sales\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "`FIRST_VALUE` compares every subsequent day against day 1's baseline.",
+    "hints": [
+      "Subtract `FIRST_VALUE(revenue) OVER (PARTITION BY store_id ORDER BY sale_date)` from `revenue`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "FIRST_VALUE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "diff_from_day1"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "0.00"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "50.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "200.00"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "150.00"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "0.00"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "-50.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "diff_from_day1"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "0.00"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "50.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "150.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "0.00"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "0.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb06",
+    "title": "Compare Each Day's Revenue to Store's First-Day Revenue",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Calculate a centered 3-day window sum (`centered_3d_sum`: 1 preceding row, current row, and 1 following row) per store ordered by `sale_date`. Return `store_id`, `sale_date`, `revenue`, and `centered_3d_sum`, ordered by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "SELECT store_id, sale_date, revenue FROM daily_sales",
+    "referenceSql": "SELECT store_id, sale_date, revenue,\n       SUM(revenue) OVER (\n           PARTITION BY store_id ORDER BY sale_date\n           ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING\n       ) AS centered_3d_sum\nFROM daily_sales\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "Frame clauses can look both backward (`1 PRECEDING`) and forward (`1 FOLLOWING`).",
+    "hints": [
+      "Use `ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Frame Clause"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "centered_3d_sum"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "300.00"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "450.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "650.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "700.00"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "550.00"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "750.00"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "1250.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "850.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "centered_3d_sum"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "150.00"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "350.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "600.00"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb07",
+    "title": "Centered 3-Day Moving Sum per Store",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `email` and `version_count` for every email in `raw_contacts` that appears more than once, ordered by `version_count` descending, `email` ascending.",
+    "schemaSql": "CREATE TABLE raw_contacts (\n    id INT PRIMARY KEY,\n    email VARCHAR(100),\n    full_name VARCHAR(80),\n    updated_at TIMESTAMP\n);",
+    "schemaDisplay": "raw_contacts(id, email, full_name, updated_at)",
+    "starterSql": "SELECT email, COUNT(*) AS version_count FROM raw_contacts",
+    "referenceSql": "SELECT email, COUNT(*) AS version_count\nFROM raw_contacts\nGROUP BY email\nHAVING COUNT(*) > 1\nORDER BY version_count DESC, email ASC;",
+    "editorial": "Quick duplicate audit before running a window-based deduplication.",
+    "hints": [
+      "Group by `email` and filter `HAVING COUNT(*) > 1`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Deduplication"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO raw_contacts VALUES\n(1, 'alice@x.com', 'Alice Old', '2024-01-01 10:00:00'),\n(2, 'alice@x.com', 'Alice Latest', '2024-03-01 12:00:00'),\n(3, 'bob@x.com', 'Bob Only', '2024-02-01 09:00:00'),\n(4, 'carol@x.com', 'Carol V1', '2024-01-15 08:00:00'),\n(5, 'carol@x.com', 'Carol V2', '2024-02-20 11:00:00'),\n(6, 'carol@x.com', 'Carol V3', '2024-03-10 15:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "email",
+          "version_count"
+        ],
+        "expectedRows": [
+          [
+            "carol@x.com",
+            "3"
+          ],
+          [
+            "alice@x.com",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO raw_contacts VALUES\n(10, 'dev@y.com', 'Dev First', '2024-01-01 00:00:00'),\n(11, 'dev@y.com', 'Dev Second', '2024-05-01 00:00:00'),\n(12, 'eve@y.com', 'Eve', '2024-02-01 00:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "email",
+          "version_count"
+        ],
+        "expectedRows": [
+          [
+            "dev@y.com",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb08",
+    "title": "Find Duplicate Emails (Appearing More Than Once)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "For emails that have at least 2 versions in `raw_contacts`, return the **second most recent** row (`id`, `email`, `full_name`, `updated_at`), ordered by `email` ascending.",
+    "schemaSql": "CREATE TABLE raw_contacts (\n    id INT PRIMARY KEY,\n    email VARCHAR(100),\n    full_name VARCHAR(80),\n    updated_at TIMESTAMP\n);",
+    "schemaDisplay": "raw_contacts(id, email, full_name, updated_at)",
+    "starterSql": "WITH r AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC) AS rn\n    FROM raw_contacts\n)\nSELECT id, email, full_name, updated_at FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT id, email, full_name, updated_at,\n           ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC) AS rn\n    FROM raw_contacts\n)\nSELECT id, email, full_name, updated_at\nFROM r\nWHERE rn = 2\nORDER BY email ASC;",
+    "editorial": "Simply filter `rn = 2` to pick the penultimate version per key.",
+    "hints": [
+      "Use `ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC)` and filter `rn = 2`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ROW_NUMBER"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO raw_contacts VALUES\n(1, 'alice@x.com', 'Alice Old', '2024-01-01 10:00:00'),\n(2, 'alice@x.com', 'Alice Latest', '2024-03-01 12:00:00'),\n(3, 'bob@x.com', 'Bob Only', '2024-02-01 09:00:00'),\n(4, 'carol@x.com', 'Carol V1', '2024-01-15 08:00:00'),\n(5, 'carol@x.com', 'Carol V2', '2024-02-20 11:00:00'),\n(6, 'carol@x.com', 'Carol V3', '2024-03-10 15:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "email",
+          "full_name",
+          "updated_at"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "alice@x.com",
+            "Alice Old",
+            "2024-01-01 10:00:00"
+          ],
+          [
+            "5",
+            "carol@x.com",
+            "Carol V2",
+            "2024-02-20 11:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO raw_contacts VALUES\n(10, 'dev@y.com', 'Dev First', '2024-01-01 00:00:00'),\n(11, 'dev@y.com', 'Dev Second', '2024-05-01 00:00:00'),\n(12, 'eve@y.com', 'Eve', '2024-02-01 00:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "email",
+          "full_name",
+          "updated_at"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "dev@y.com",
+            "Dev First",
+            "2024-01-01 00:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb09",
+    "title": "Second Most Recent Contact Version per Email",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Using the 30-minute inactivity sessionization rule (`gap > INTERVAL '30 minutes'` starts a new session), return each `user_id` and their total `session_count`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE user_events (\n    event_id INT PRIMARY KEY,\n    user_id INT,\n    event_type VARCHAR(30),\n    event_time TIMESTAMP\n);",
+    "schemaDisplay": "user_events(event_id, user_id, event_type, event_time)",
+    "starterSql": "WITH f AS (\n    SELECT user_id,\n           CASE WHEN LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) IS NULL\n                  OR event_time - LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) > INTERVAL '30 minutes'\n                THEN 1 ELSE 0 END AS new_sess\n    FROM user_events\n)\nSELECT user_id, SUM(new_sess) AS session_count FROM f",
+    "referenceSql": "WITH f AS (\n    SELECT user_id,\n           CASE WHEN LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) IS NULL\n                  OR event_time - LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) > INTERVAL '30 minutes'\n                THEN 1 ELSE 0 END AS new_sess\n    FROM user_events\n)\nSELECT user_id, SUM(new_sess) AS session_count\nFROM f\nGROUP BY user_id\nORDER BY user_id ASC;",
+    "editorial": "Summing `new_sess` flags directly per user gives the exact session count without needing a second window pass!",
+    "hints": [
+      "Flag every session start with 1, then `SUM(new_sess)` grouped by `user_id`."
+    ],
+    "companyTags": [
+      "Google",
+      "Uber"
+    ],
+    "topicTags": [
+      "Sessionization"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(1, 1, 'login', '2024-03-01 10:00:00'),\n(2, 1, 'click', '2024-03-01 10:10:00'),\n(3, 1, 'click', '2024-03-01 10:25:00'),\n(4, 1, 'login', '2024-03-01 11:30:00'),\n(5, 1, 'purchase', '2024-03-01 11:45:00'),\n(6, 2, 'login', '2024-03-01 09:00:00'),\n(7, 2, 'purchase', '2024-03-01 09:20:00'),\n(8, 2, 'logout', '2024-03-01 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "session_count"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "2",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(10, 5, 'login', '2024-04-01 08:00:00'),\n(11, 5, 'click', '2024-04-01 08:40:00'),\n(12, 5, 'purchase', '2024-04-01 08:50:00'),\n(13, 5, 'logout', '2024-04-01 09:05:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "session_count"
+        ],
+        "expectedRows": [
+          [
+            "5",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb10",
+    "title": "Count Sessions per User (30-Min Inactivity Rule)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Calculate each employee's `pct_rank = ROUND((PERCENT_RANK() OVER (ORDER BY salary ASC))::NUMERIC, 2)` across the entire company. Return `emp_id`, `emp_name`, `salary`, and `pct_rank`, ordered by `salary` ascending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, salary FROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, salary,\n       ROUND((PERCENT_RANK() OVER (ORDER BY salary ASC))::NUMERIC, 2) AS pct_rank\nFROM emp_salaries\nORDER BY salary ASC, emp_id ASC;",
+    "editorial": "`PERCENT_RANK()` computes `(rank - 1) / (total_rows - 1)` in `[0, 1]`; cast `::NUMERIC` before calling PostgreSQL's 2-argument `ROUND()`.",
+    "hints": [
+      "Cast `PERCENT_RANK()` to `::NUMERIC` before `ROUND(..., 2)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "PERCENT_RANK"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "salary",
+          "pct_rank"
+        ],
+        "expectedRows": [
+          [
+            "6",
+            "Meera",
+            "85000.00",
+            "0.00"
+          ],
+          [
+            "7",
+            "Vikram",
+            "85000.00",
+            "0.00"
+          ],
+          [
+            "4",
+            "Sneha",
+            "90000.00",
+            "0.29"
+          ],
+          [
+            "5",
+            "Kabir",
+            "95000.00",
+            "0.43"
+          ],
+          [
+            "3",
+            "Rohan",
+            "105000.00",
+            "0.57"
+          ],
+          [
+            "8",
+            "Ananya",
+            "110000.00",
+            "0.71"
+          ],
+          [
+            "1",
+            "Aarav",
+            "120000.00",
+            "0.86"
+          ],
+          [
+            "2",
+            "Diya",
+            "120000.00",
+            "0.86"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "salary",
+          "pct_rank"
+        ],
+        "expectedRows": [
+          [
+            "15",
+            "Om",
+            "65000.00",
+            "0.00"
+          ],
+          [
+            "14",
+            "Tara",
+            "75000.00",
+            "0.20"
+          ],
+          [
+            "13",
+            "Sid",
+            "100000.00",
+            "0.40"
+          ],
+          [
+            "11",
+            "Arjun",
+            "130000.00",
+            "0.60"
+          ],
+          [
+            "12",
+            "Neha",
+            "130000.00",
+            "0.60"
+          ],
+          [
+            "10",
+            "Priya",
+            "150000.00",
+            "1.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb11",
+    "title": "Salary Rank Percentiles with PERCENT_RANK",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Find days (`store_id`, `sale_date`, `revenue`) where a store's revenue was strictly lower than the previous day (`LAG(revenue, 1)`), AND that previous day was also strictly lower than the day before it (`LAG(revenue, 2)`). Order by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "WITH w AS (\n    SELECT store_id, sale_date, revenue,\n           LAG(revenue, 1) OVER (PARTITION BY store_id ORDER BY sale_date) AS p1,\n           LAG(revenue, 2) OVER (PARTITION BY store_id ORDER BY sale_date) AS p2\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue FROM w",
+    "referenceSql": "WITH w AS (\n    SELECT store_id, sale_date, revenue,\n           LAG(revenue, 1) OVER (PARTITION BY store_id ORDER BY sale_date) AS p1,\n           LAG(revenue, 2) OVER (PARTITION BY store_id ORDER BY sale_date) AS p2\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue\nFROM w\nWHERE revenue < p1 AND p1 < p2\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "`LAG(col, offset)` supports any offset `k` cleanly.",
+    "hints": [
+      "Use `LAG(revenue, 1)` and `LAG(revenue, 2)` and filter `revenue < p1 AND p1 < p2`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "LAG(n)"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb12",
+    "title": "Detect Consecutive Revenue Drops (2 Days in a Row)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY",
+    "description": "Find all employees who earn the **lowest** salary in their department (include ties). Return `department`, `emp_name`, and `salary`, ordered by `department` ascending, `emp_name` ascending.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "WITH r AS (\n    SELECT department, emp_name, salary,\n           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary ASC) AS rk\n    FROM emp_salaries\n)\nSELECT department, emp_name, salary FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT department, emp_name, salary,\n           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary ASC) AS rk\n    FROM emp_salaries\n)\nSELECT department, emp_name, salary\nFROM r\nWHERE rk = 1\nORDER BY department ASC, emp_name ASC;",
+    "editorial": "`DENSE_RANK() OVER (PARTITION BY department ORDER BY salary ASC) = 1` keeps all tied lowest earners.",
+    "hints": [
+      "Sort `ORDER BY salary ASC` and keep `rk = 1`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DENSE_RANK"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "Sneha",
+            "90000.00"
+          ],
+          [
+            "Product",
+            "Ananya",
+            "110000.00"
+          ],
+          [
+            "Sales",
+            "Meera",
+            "85000.00"
+          ],
+          [
+            "Sales",
+            "Vikram",
+            "85000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "Sid",
+            "100000.00"
+          ],
+          [
+            "HR",
+            "Om",
+            "65000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb13",
+    "title": "Bottom-Paid Employee per Department (Tie-Inclusive)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Return distinct `user_id` values of users who logged in on at least **3 consecutive calendar days** at any point in `user_logins`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE user_logins (\n    user_id INT,\n    login_date DATE,\n    PRIMARY KEY (user_id, login_date)\n);",
+    "schemaDisplay": "user_logins(user_id, login_date)",
+    "starterSql": "WITH islands AS (\n    SELECT user_id, login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::INT AS grp\n    FROM user_logins\n)\nSELECT DISTINCT user_id FROM islands",
+    "referenceSql": "WITH islands AS (\n    SELECT user_id,\n           login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::INT AS grp\n    FROM user_logins\n)\nSELECT DISTINCT user_id\nFROM islands\nGROUP BY user_id, grp\nHAVING COUNT(*) >= 3\nORDER BY user_id ASC;",
+    "editorial": "Gaps & Islands + `HAVING COUNT(*) >= 3` + `DISTINCT user_id`.",
+    "hints": [
+      "Group by `(user_id, grp)` and filter `HAVING COUNT(*) >= 3`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Oracle"
+    ],
+    "topicTags": [
+      "Gaps & Islands"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(1, '2024-03-01'), (1, '2024-03-02'), (1, '2024-03-03'), (1, '2024-03-04'),\n(1, '2024-03-06'), (1, '2024-03-07'),\n(2, '2024-03-01'), (2, '2024-03-03'), (2, '2024-03-04'), (2, '2024-03-05'),\n(3, '2024-03-02'), (3, '2024-03-05');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_logins VALUES\n(10, '2024-05-01'), (10, '2024-05-02'), (10, '2024-05-03'),\n(11, '2024-05-01'), (11, '2024-05-02'), (11, '2024-05-04'), (11, '2024-05-05'), (11, '2024-05-06'), (11, '2024-05-07');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id"
+        ],
+        "expectedRows": [
+          [
+            "10"
+          ],
+          [
+            "11"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb14",
+    "title": "Users Active for At Least 3 Consecutive Days",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For each `user_id` in `user_events`, return `user_id`, `first_event`, and `last_event` (chronologically by `event_time`), one row per user, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE user_events (\n    event_id INT PRIMARY KEY,\n    user_id INT,\n    event_type VARCHAR(30),\n    event_time TIMESTAMP\n);",
+    "schemaDisplay": "user_events(event_id, user_id, event_type, event_time)",
+    "starterSql": "SELECT DISTINCT user_id FROM user_events",
+    "referenceSql": "SELECT DISTINCT user_id,\n       FIRST_VALUE(event_type) OVER (PARTITION BY user_id ORDER BY event_time ASC) AS first_event,\n       LAST_VALUE(event_type) OVER (PARTITION BY user_id ORDER BY event_time ASC ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_event\nFROM user_events\nORDER BY user_id ASC;",
+    "editorial": "Remember the full partition frame `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` for `LAST_VALUE`!",
+    "hints": [
+      "Use `FIRST_VALUE` and `LAST_VALUE` with full partition frame, plus `SELECT DISTINCT user_id`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "FIRST_VALUE",
+      "LAST_VALUE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(1, 1, 'login', '2024-03-01 10:00:00'),\n(2, 1, 'click', '2024-03-01 10:10:00'),\n(3, 1, 'click', '2024-03-01 10:25:00'),\n(4, 1, 'login', '2024-03-01 11:30:00'),\n(5, 1, 'purchase', '2024-03-01 11:45:00'),\n(6, 2, 'login', '2024-03-01 09:00:00'),\n(7, 2, 'purchase', '2024-03-01 09:20:00'),\n(8, 2, 'logout', '2024-03-01 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "first_event",
+          "last_event"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "login",
+            "purchase"
+          ],
+          [
+            "2",
+            "login",
+            "logout"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(10, 5, 'login', '2024-04-01 08:00:00'),\n(11, 5, 'click', '2024-04-01 08:40:00'),\n(12, 5, 'purchase', '2024-04-01 08:50:00'),\n(13, 5, 'logout', '2024-04-01 09:05:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "first_event",
+          "last_event"
+        ],
+        "expectedRows": [
+          [
+            "5",
+            "login",
+            "logout"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb15",
+    "title": "First and Last Event Type per User",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Order employees by `salary` descending, `emp_id` ascending, and compute `cum_payroll_pct = ROUND(100.0 * SUM(salary) OVER (ORDER BY salary DESC, emp_id ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) / SUM(salary) OVER (), 2)`. Return `emp_id`, `emp_name`, `salary`, and `cum_payroll_pct`.",
+    "schemaSql": "CREATE TABLE emp_salaries (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(60),\n    department VARCHAR(50),\n    salary NUMERIC(10,2),\n    hire_date DATE\n);",
+    "schemaDisplay": "emp_salaries(emp_id, emp_name, department, salary, hire_date)",
+    "starterSql": "SELECT emp_id, emp_name, salary FROM emp_salaries",
+    "referenceSql": "SELECT emp_id, emp_name, salary,\n       ROUND(100.0 * SUM(salary) OVER (ORDER BY salary DESC, emp_id ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) / SUM(salary) OVER (), 2) AS cum_payroll_pct\nFROM emp_salaries\nORDER BY salary DESC, emp_id ASC;",
+    "editorial": "Pareto / 80-20 analysis pattern: divide running `SUM` by unpartitioned `SUM(salary) OVER ()`.",
+    "hints": [
+      "Use `SUM(salary) OVER ()` as the denominator for grand total."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Pareto",
+      "Running Percentage"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(1, 'Aarav', 'Eng', 120000, '2022-01-10'),\n(2, 'Diya', 'Eng', 120000, '2022-04-15'),\n(3, 'Rohan', 'Eng', 105000, '2023-02-01'),\n(4, 'Sneha', 'Eng', 90000, '2023-08-20'),\n(5, 'Kabir', 'Sales', 95000, '2022-03-01'),\n(6, 'Meera', 'Sales', 85000, '2023-01-12'),\n(7, 'Vikram', 'Sales', 85000, '2023-06-18'),\n(8, 'Ananya', 'Product', 110000, '2022-09-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "salary",
+          "cum_payroll_pct"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav",
+            "120000.00",
+            "14.81"
+          ],
+          [
+            "2",
+            "Diya",
+            "120000.00",
+            "29.63"
+          ],
+          [
+            "8",
+            "Ananya",
+            "110000.00",
+            "43.21"
+          ],
+          [
+            "3",
+            "Rohan",
+            "105000.00",
+            "56.17"
+          ],
+          [
+            "5",
+            "Kabir",
+            "95000.00",
+            "67.90"
+          ],
+          [
+            "4",
+            "Sneha",
+            "90000.00",
+            "79.01"
+          ],
+          [
+            "6",
+            "Meera",
+            "85000.00",
+            "89.51"
+          ],
+          [
+            "7",
+            "Vikram",
+            "85000.00",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO emp_salaries VALUES\n(10, 'Priya', 'Eng', 150000, '2021-01-01'),\n(11, 'Arjun', 'Eng', 130000, '2022-05-01'),\n(12, 'Neha', 'Eng', 130000, '2022-06-01'),\n(13, 'Sid', 'Eng', 100000, '2023-01-01'),\n(14, 'Tara', 'HR', 75000, '2022-03-01'),\n(15, 'Om', 'HR', 65000, '2023-04-01');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_name",
+          "salary",
+          "cum_payroll_pct"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya",
+            "150000.00",
+            "23.08"
+          ],
+          [
+            "11",
+            "Arjun",
+            "130000.00",
+            "43.08"
+          ],
+          [
+            "12",
+            "Neha",
+            "130000.00",
+            "63.08"
+          ],
+          [
+            "13",
+            "Sid",
+            "100000.00",
+            "78.46"
+          ],
+          [
+            "14",
+            "Tara",
+            "75000.00",
+            "90.00"
+          ],
+          [
+            "15",
+            "Om",
+            "65000.00",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb16",
+    "title": "Cumulative Share of Total Company Payroll",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For each `user_id` in `user_events`, compute `span_minutes = ROUND(EXTRACT(EPOCH FROM (MAX(event_time) - MIN(event_time))) / 60.0, 1)`. Return `user_id`, `event_count`, and `span_minutes`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE user_events (\n    event_id INT PRIMARY KEY,\n    user_id INT,\n    event_type VARCHAR(30),\n    event_time TIMESTAMP\n);",
+    "schemaDisplay": "user_events(event_id, user_id, event_type, event_time)",
+    "starterSql": "SELECT user_id, COUNT(*) AS event_count FROM user_events",
+    "referenceSql": "SELECT user_id, COUNT(*) AS event_count,\n       ROUND(EXTRACT(EPOCH FROM (MAX(event_time) - MIN(event_time))) / 60.0, 1) AS span_minutes\nFROM user_events\nGROUP BY user_id\nORDER BY user_id ASC;",
+    "editorial": "Knowing when a plain `GROUP BY` (`MAX - MIN`) is simpler than a window function shows strong SQL judgment!",
+    "hints": [
+      "Use `MAX(event_time) - MIN(event_time)` with `EXTRACT(EPOCH FROM ...)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Timestamps",
+      "GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(1, 1, 'login', '2024-03-01 10:00:00'),\n(2, 1, 'click', '2024-03-01 10:10:00'),\n(3, 1, 'click', '2024-03-01 10:25:00'),\n(4, 1, 'login', '2024-03-01 11:30:00'),\n(5, 1, 'purchase', '2024-03-01 11:45:00'),\n(6, 2, 'login', '2024-03-01 09:00:00'),\n(7, 2, 'purchase', '2024-03-01 09:20:00'),\n(8, 2, 'logout', '2024-03-01 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "event_count",
+          "span_minutes"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "5",
+            "105.0"
+          ],
+          [
+            "2",
+            "3",
+            "180.0"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(10, 5, 'login', '2024-04-01 08:00:00'),\n(11, 5, 'click', '2024-04-01 08:40:00'),\n(12, 5, 'purchase', '2024-04-01 08:50:00'),\n(13, 5, 'logout', '2024-04-01 09:05:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "event_count",
+          "span_minutes"
+        ],
+        "expectedRows": [
+          [
+            "5",
+            "4",
+            "65.0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb17",
+    "title": "Total Duration From First to Last Event per User (Minutes)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "For each store in `daily_sales` with at least 2 distinct revenue values, return `store_id`, `sale_date`, and `revenue` of the day(s) with the **2nd highest distinct revenue**. Order by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "WITH r AS (\n    SELECT store_id, sale_date, revenue,\n           DENSE_RANK() OVER (PARTITION BY store_id ORDER BY revenue DESC) AS drk\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT store_id, sale_date, revenue,\n           DENSE_RANK() OVER (PARTITION BY store_id ORDER BY revenue DESC) AS drk\n    FROM daily_sales\n)\nSELECT store_id, sale_date, revenue\nFROM r\nWHERE drk = 2\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "`DENSE_RANK() = 2` partitioned by `store_id`.",
+    "hints": [
+      "Partition by `store_id`, order by `revenue DESC`, filter `drk = 2`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DENSE_RANK"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-05",
+            "250.00"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-02",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb18",
+    "title": "Second Highest Revenue Day per Store",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For each store and day in `daily_sales`, compute the running all-time high revenue up to that date (`max_so_far`). Return `store_id`, `sale_date`, `revenue`, and `max_so_far`, ordered by `store_id` ascending, `sale_date` ascending.",
+    "schemaSql": "CREATE TABLE daily_sales (\n    sale_id INT PRIMARY KEY,\n    store_id INT,\n    sale_date DATE,\n    revenue NUMERIC(10,2)\n);",
+    "schemaDisplay": "daily_sales(sale_id, store_id, sale_date, revenue)",
+    "starterSql": "SELECT store_id, sale_date, revenue FROM daily_sales",
+    "referenceSql": "SELECT store_id, sale_date, revenue,\n       MAX(revenue) OVER (PARTITION BY store_id ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS max_so_far\nFROM daily_sales\nORDER BY store_id ASC, sale_date ASC;",
+    "editorial": "High-water mark tracking is used heavily in trading/fintech analytics.",
+    "hints": [
+      "Use `MAX(revenue) OVER (PARTITION BY store_id ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`."
+    ],
+    "companyTags": [
+      "Goldman Sachs",
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "Running MAX"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(1, 1, '2024-03-01', 100),\n(2, 1, '2024-03-02', 200),\n(3, 1, '2024-03-03', 150),\n(4, 1, '2024-03-04', 300),\n(5, 1, '2024-03-05', 250),\n(6, 2, '2024-03-01', 400),\n(7, 2, '2024-03-02', 350),\n(8, 2, '2024-03-03', 500);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "max_so_far"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-03-01",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-03-02",
+            "200.00",
+            "200.00"
+          ],
+          [
+            "1",
+            "2024-03-03",
+            "150.00",
+            "200.00"
+          ],
+          [
+            "1",
+            "2024-03-04",
+            "300.00",
+            "300.00"
+          ],
+          [
+            "1",
+            "2024-03-05",
+            "250.00",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-03-01",
+            "400.00",
+            "400.00"
+          ],
+          [
+            "2",
+            "2024-03-02",
+            "350.00",
+            "400.00"
+          ],
+          [
+            "2",
+            "2024-03-03",
+            "500.00",
+            "500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO daily_sales VALUES\n(10, 1, '2024-04-01', 50),\n(11, 1, '2024-04-02', 100),\n(12, 1, '2024-04-03', 200),\n(13, 2, '2024-04-01', 300),\n(14, 2, '2024-04-02', 300);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "store_id",
+          "sale_date",
+          "revenue",
+          "max_so_far"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-04-01",
+            "50.00",
+            "50.00"
+          ],
+          [
+            "1",
+            "2024-04-02",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "1",
+            "2024-04-03",
+            "200.00",
+            "200.00"
+          ],
+          [
+            "2",
+            "2024-04-01",
+            "300.00",
+            "300.00"
+          ],
+          [
+            "2",
+            "2024-04-02",
+            "300.00",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb19",
+    "title": "Running Maximum Revenue per Store (High-Water Mark)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "Chapter 3 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Find all `user_id`s in `user_events` whose **first** chronological event was `'login'` AND who also have at least one `'purchase'` event later. Order by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE user_events (\n    event_id INT PRIMARY KEY,\n    user_id INT,\n    event_type VARCHAR(30),\n    event_time TIMESTAMP\n);",
+    "schemaDisplay": "user_events(event_id, user_id, event_type, event_time)",
+    "starterSql": "WITH e AS (\n    SELECT user_id, event_type,\n           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_time) AS rn\n    FROM user_events\n)\nSELECT user_id FROM e",
+    "referenceSql": "WITH e AS (\n    SELECT user_id, event_type,\n           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_time) AS rn\n    FROM user_events\n)\nSELECT user_id\nFROM e\nGROUP BY user_id\nHAVING MAX(CASE WHEN rn = 1 AND event_type = 'login' THEN 1 ELSE 0 END) = 1\n   AND MAX(CASE WHEN rn > 1 AND event_type = 'purchase' THEN 1 ELSE 0 END) = 1\nORDER BY user_id ASC;",
+    "editorial": "Number events per user with `ROW_NUMBER()`, then apply conditional aggregation in `HAVING` to verify both funnel conditions cleanly.",
+    "hints": [
+      "Assign `ROW_NUMBER()` ordered by `event_time` per user.",
+      "Check `rn = 1` is `'login'` and some `rn > 1` is `'purchase'`."
+    ],
+    "companyTags": [
+      "Meta",
+      "Amazon"
+    ],
+    "topicTags": [
+      "Funnel Analysis",
+      "ROW_NUMBER"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(1, 1, 'login', '2024-03-01 10:00:00'),\n(2, 1, 'click', '2024-03-01 10:10:00'),\n(3, 1, 'click', '2024-03-01 10:25:00'),\n(4, 1, 'login', '2024-03-01 11:30:00'),\n(5, 1, 'purchase', '2024-03-01 11:45:00'),\n(6, 2, 'login', '2024-03-01 09:00:00'),\n(7, 2, 'purchase', '2024-03-01 09:20:00'),\n(8, 2, 'logout', '2024-03-01 12:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO user_events VALUES\n(10, 5, 'login', '2024-04-01 08:00:00'),\n(11, 5, 'click', '2024-04-01 08:40:00'),\n(12, 5, 'purchase', '2024-04-01 08:50:00'),\n(13, 5, 'logout', '2024-04-01 09:05:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id"
+        ],
+        "expectedRows": [
+          [
+            "5"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch3-qb20",
+    "title": "Count of Users Whose First Action Was Login and Eventually Purchased",
+    "orderIndex": 0
+  }
+]

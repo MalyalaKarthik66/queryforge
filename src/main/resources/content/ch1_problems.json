@@ -1,0 +1,3722 @@
+[
+  {
+    "sectionId": "ch1-s1",
+    "sectionLabel": "Section 1.1 — Command Families & Evaluation Order",
+    "groupName": "Section 1.1 Problems",
+    "difficulty": "EASY",
+    "description": "Retrieve `emp_id`, `full_name`, and `salary` of all active (`is_active = TRUE`) employees in the `'Engineering'` department, ordered by `salary` descending and `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, salary\nFROM employees\n-- Filter active Engineering employees",
+    "referenceSql": "SELECT emp_id, full_name, salary\nFROM employees\nWHERE department = 'Engineering' AND is_active = TRUE\nORDER BY salary DESC, emp_id ASC;",
+    "editorial": "Logical order: `FROM employees` -> `WHERE` filters department and active status -> `SELECT` projects columns -> `ORDER BY` sorts.",
+    "hints": [
+      "Filter both `department = 'Engineering'` and `is_active = TRUE` in `WHERE`.",
+      "Use `ORDER BY salary DESC, emp_id ASC` to break ties deterministically."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "SELECT",
+      "WHERE",
+      "ORDER BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Sneha Iyer",
+            "110000.00"
+          ],
+          [
+            "1",
+            "Aarav Sharma",
+            "95000.00"
+          ],
+          [
+            "2",
+            "Diya Patel",
+            "72000.00"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "68000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "135000.00"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "75000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p01",
+    "title": "Active Engineering Roster",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s1",
+    "sectionLabel": "Section 1.1 — Command Families & Evaluation Order",
+    "groupName": "Section 1.1 Problems",
+    "difficulty": "EASY",
+    "description": "List all distinct non-NULL `department` names that have at least one active employee, ordered alphabetically by `department`.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT DISTINCT department\nFROM employees\n-- Filter non-NULL and active",
+    "referenceSql": "SELECT DISTINCT department\nFROM employees\nWHERE is_active = TRUE AND department IS NOT NULL\nORDER BY department ASC;",
+    "editorial": "`DISTINCT` executes after `SELECT`. Filtering `department IS NOT NULL` in `WHERE` ensures NULL is excluded cleanly before deduplication.",
+    "hints": [
+      "Remember `WHERE` runs before `SELECT DISTINCT`.",
+      "Use `IS NOT NULL` rather than `!= NULL`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DISTINCT",
+      "WHERE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department"
+        ],
+        "expectedRows": [
+          [
+            "Engineering"
+          ],
+          [
+            "Product"
+          ],
+          [
+            "Sales"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department"
+        ],
+        "expectedRows": [
+          [
+            "Engineering"
+          ],
+          [
+            "Product"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p02",
+    "title": "Distinct Active Departments",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s1",
+    "sectionLabel": "Section 1.1 — Command Families & Evaluation Order",
+    "groupName": "Section 1.1 Problems",
+    "difficulty": "EASY",
+    "description": "Return `emp_id`, `full_name`, and `salary` of the top 3 highest-paid active employees. Break ties by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, salary\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, salary\nFROM employees\nWHERE is_active = TRUE\nORDER BY salary DESC, emp_id ASC\nLIMIT 3;",
+    "editorial": "`LIMIT` is evaluated last, right after `ORDER BY`. Always pair `LIMIT` with an explicit `ORDER BY`.",
+    "hints": [
+      "Filter `is_active = TRUE` first.",
+      "Apply `ORDER BY salary DESC, emp_id ASC LIMIT 3`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ORDER BY",
+      "LIMIT"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Sneha Iyer",
+            "110000.00"
+          ],
+          [
+            "1",
+            "Aarav Sharma",
+            "95000.00"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "88000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "135000.00"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "90000.00"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "82000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p03",
+    "title": "Top 3 Highest-Paid Employees",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s1",
+    "sectionLabel": "Section 1.1 — Command Families & Evaluation Order",
+    "groupName": "Section 1.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Calculate `annual_comp` as `salary + COALESCE(bonus, 0)` for each employee. Return `emp_id`, `full_name`, and `annual_comp` ONLY for employees whose `annual_comp` is strictly greater than `85000`, ordered by `annual_comp` descending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, salary + COALESCE(bonus, 0) AS annual_comp\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, salary + COALESCE(bonus, 0) AS annual_comp\nFROM employees\nWHERE salary + COALESCE(bonus, 0) > 85000\nORDER BY annual_comp DESC;",
+    "editorial": "Classic evaluation-order trap: `WHERE` executes BEFORE `SELECT`, so PostgreSQL rejects `WHERE annual_comp > 85000`. Repeat the expression in `WHERE` (or wrap in a CTE/subquery), while `ORDER BY` CAN reference `annual_comp`.",
+    "hints": [
+      "Why does `WHERE annual_comp > 85000` fail? Because `WHERE` runs before `SELECT`!",
+      "Repeat `salary + COALESCE(bonus, 0) > 85000` in `WHERE`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Evaluation Order",
+      "SELECT Alias"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "annual_comp"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Sneha Iyer",
+            "125000.00"
+          ],
+          [
+            "1",
+            "Aarav Sharma",
+            "105000.00"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "96000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "annual_comp"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "155000.00"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "90000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p04",
+    "title": "Computed Annual Compensation Filter (Alias Trap)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s1",
+    "sectionLabel": "Section 1.1 — Command Families & Evaluation Order",
+    "groupName": "Section 1.1 Problems",
+    "difficulty": "EASY",
+    "description": "Sort all employees by `emp_id` ascending and return page 2 with a page size of 3 rows (i.e. rows 4, 5, and 6). Return `emp_id`, `full_name`, and `department`.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, department\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, department\nFROM employees\nORDER BY emp_id ASC\nLIMIT 3 OFFSET 3;",
+    "editorial": "Page 2 with page size 3 skips `(2 - 1) * 3 = 3` rows using `OFFSET 3` and fetches `LIMIT 3`.",
+    "hints": [
+      "Sort by `emp_id ASC` first.",
+      "Use `LIMIT 3 OFFSET 3`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "LIMIT",
+      "OFFSET"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "department"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Sneha Iyer",
+            "Engineering"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "Sales"
+          ],
+          [
+            "6",
+            "Meera Nair",
+            "HR"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "department"
+        ],
+        "expectedRows": [
+          [
+            "13",
+            "Siddharth Roy",
+            "Product"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p05",
+    "title": "Second Page of Employees (OFFSET & LIMIT)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s1",
+    "sectionLabel": "Section 1.1 — Command Families & Evaluation Order",
+    "groupName": "Section 1.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Find all non-NULL `department` names that have at least 2 active employees and an average active salary greater than `70000`. Return `department`, `emp_count`, and `ROUND(AVG(salary), 2)` as `avg_salary`, ordered by `avg_salary` descending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT department, COUNT(*) AS emp_count, ROUND(AVG(salary), 2) AS avg_salary\nFROM employees",
+    "referenceSql": "SELECT department, COUNT(*) AS emp_count, ROUND(AVG(salary), 2) AS avg_salary\nFROM employees\nWHERE is_active = TRUE AND department IS NOT NULL\nGROUP BY department\nHAVING COUNT(*) >= 2 AND AVG(salary) > 70000\nORDER BY avg_salary DESC;",
+    "editorial": "Row-level conditions (`is_active`, `department IS NOT NULL`) go in `WHERE` before grouping; group-level aggregate conditions (`COUNT(*)`, `AVG(salary)`) MUST go in `HAVING`.",
+    "hints": [
+      "Filter rows in `WHERE`, filter groups in `HAVING`.",
+      "Use `ROUND(AVG(salary), 2)` for clean two-decimal output."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "WHERE vs HAVING",
+      "GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_count",
+          "avg_salary"
+        ],
+        "expectedRows": [
+          [
+            "Engineering",
+            "4",
+            "86250.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "emp_count",
+          "avg_salary"
+        ],
+        "expectedRows": [
+          [
+            "Engineering",
+            "2",
+            "105000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p06",
+    "title": "Departments Exceeding Headcount Threshold (WHERE vs HAVING)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "EASY",
+    "description": "Find all employees whose `salary` is between `60000` and `95000` (inclusive). Return `emp_id`, `full_name`, and `salary`, ordered by `salary` ascending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, salary\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, salary\nFROM employees\nWHERE salary BETWEEN 60000 AND 95000\nORDER BY salary ASC, emp_id ASC;",
+    "editorial": "`BETWEEN a AND b` is inclusive of both endpoints (`salary >= 60000 AND salary <= 95000`).",
+    "hints": [
+      "`BETWEEN` includes both 60000 and 95000.",
+      "Order by `salary ASC, emp_id ASC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "BETWEEN",
+      "Comparison"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "6",
+            "Meera Nair",
+            "62000.00"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "68000.00"
+          ],
+          [
+            "2",
+            "Diya Patel",
+            "72000.00"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "88000.00"
+          ],
+          [
+            "1",
+            "Aarav Sharma",
+            "95000.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "Neha Gupta",
+            "60000.00"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "75000.00"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "82000.00"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "90000.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p07",
+    "title": "Salary Band Filtering with BETWEEN",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "EASY",
+    "description": "Find all employees whose `email` ends with `'@corp.com'` (case-insensitive) and whose `department` is either `'Engineering'` or `'Product'`. Return `emp_id`, `full_name`, and `email` ordered by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, email\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, email\nFROM employees\nWHERE email ILIKE '%@corp.com'\n  AND department IN ('Engineering', 'Product')\nORDER BY emp_id ASC;",
+    "editorial": "PostgreSQL's `ILIKE` performs case-insensitive pattern matching with `%` matching any prefix.",
+    "hints": [
+      "Use `email ILIKE '%@corp.com'`.",
+      "Use `department IN ('Engineering', 'Product')`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "ILIKE",
+      "IN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "email"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav Sharma",
+            "aarav@corp.com"
+          ],
+          [
+            "2",
+            "Diya Patel",
+            "diya@corp.com"
+          ],
+          [
+            "4",
+            "Sneha Iyer",
+            "sneha@corp.com"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "vikram@corp.com"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "email"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "priya@corp.com"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p08",
+    "title": "Case-Insensitive Corporate Email Filter (ILIKE)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "EASY",
+    "description": "Return `user_id` and a cleaned `clean_username` created by trimming leading/trailing spaces from `username` and converting it to lowercase, along with `LENGTH(TRIM(username))` as `name_len`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE users (\n    user_id INT PRIMARY KEY,\n    username VARCHAR(60) NOT NULL,\n    email VARCHAR(120),\n    age INT,\n    score INT,\n    signup_date DATE\n);\nCREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    user_id INT,\n    total_amount NUMERIC(10,2),\n    order_date DATE\n);",
+    "schemaDisplay": "users(user_id INT, username VARCHAR, email VARCHAR, age INT, score INT, signup_date DATE)\norders(order_id INT, user_id INT, total_amount NUMERIC, order_date DATE)",
+    "starterSql": "SELECT user_id, username\nFROM users",
+    "referenceSql": "SELECT user_id, LOWER(TRIM(username)) AS clean_username, LENGTH(TRIM(username)) AS name_len\nFROM users\nORDER BY user_id ASC;",
+    "editorial": "Combine `TRIM()` and `LOWER()` to normalize dirty user-entered strings before measuring `LENGTH()`.",
+    "hints": [
+      "Apply `TRIM(username)` before `LOWER()` and `LENGTH()`.",
+      "Order by `user_id ASC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "String Functions",
+      "TRIM",
+      "LOWER"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO users VALUES\n(1, '  alice_k ', 'alice@gmail.com', 22, 180, '2024-01-10'),\n(2, 'Bob_M', NULL, 31, 350, '2024-02-14'),\n(3, 'charlie', 'charlie@yahoo.com', 45, 520, '2024-03-05'),\n(4, 'diana_s', 'diana@gmail.com', 28, NULL, '2024-03-20'),\n(5, 'evan', '', 19, 410, '2024-04-01');\nINSERT INTO orders VALUES\n(1, 1, 250.00, '2024-02-01'),\n(2, 1, 125.00, '2024-03-12'),\n(3, 3, 600.00, '2024-03-18'),\n(4, NULL, 90.00, '2024-03-25');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "clean_username",
+          "name_len"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "alice_k",
+            "7"
+          ],
+          [
+            "2",
+            "bob_m",
+            "5"
+          ],
+          [
+            "3",
+            "charlie",
+            "7"
+          ],
+          [
+            "4",
+            "diana_s",
+            "7"
+          ],
+          [
+            "5",
+            "evan",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO users VALUES\n(10, 'zoya', 'zoya@corp.in', 25, 200, '2024-03-01'),\n(11, 'yash ', NULL, 38, 400, '2024-03-15'),\n(12, 'tara', 'tara@corp.in', 52, 650, '2024-04-10');\nINSERT INTO orders VALUES\n(10, 10, 500.00, '2024-03-10'),\n(11, NULL, 100.00, '2024-03-20');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "clean_username",
+          "name_len"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "zoya",
+            "4"
+          ],
+          [
+            "11",
+            "yash",
+            "4"
+          ],
+          [
+            "12",
+            "tara",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p09",
+    "title": "Clean & Standardize Usernames",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Classify every user into a `score_bucket` using `CASE WHEN`: `'Unrated'` if `score IS NULL`, `'0-200'` if `score BETWEEN 0 AND 200`, `'201-400'` if `score BETWEEN 201 AND 400`, and `'401+'` if `score > 400`. Return `user_id`, `score`, and `score_bucket`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE users (\n    user_id INT PRIMARY KEY,\n    username VARCHAR(60) NOT NULL,\n    email VARCHAR(120),\n    age INT,\n    score INT,\n    signup_date DATE\n);\nCREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    user_id INT,\n    total_amount NUMERIC(10,2),\n    order_date DATE\n);",
+    "schemaDisplay": "users(user_id INT, username VARCHAR, email VARCHAR, age INT, score INT, signup_date DATE)\norders(order_id INT, user_id INT, total_amount NUMERIC, order_date DATE)",
+    "starterSql": "SELECT user_id, score,\n       CASE\n           -- add buckets\n       END AS score_bucket\nFROM users",
+    "referenceSql": "SELECT user_id, score,\n       CASE\n           WHEN score IS NULL THEN 'Unrated'\n           WHEN score <= 200 THEN '0-200'\n           WHEN score <= 400 THEN '201-400'\n           ELSE '401+'\n       END AS score_bucket\nFROM users\nORDER BY user_id ASC;",
+    "editorial": "Order `CASE WHEN` branches carefully and check `IS NULL` first so NULLs never fall into the `ELSE` branch accidentally.",
+    "hints": [
+      "Check `WHEN score IS NULL THEN 'Unrated'` before numeric comparisons.",
+      "Use `ELSE '401+'` for scores above 400."
+    ],
+    "companyTags": [
+      "Intuit"
+    ],
+    "topicTags": [
+      "CASE WHEN",
+      "Bucketing"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO users VALUES\n(1, '  alice_k ', 'alice@gmail.com', 22, 180, '2024-01-10'),\n(2, 'Bob_M', NULL, 31, 350, '2024-02-14'),\n(3, 'charlie', 'charlie@yahoo.com', 45, 520, '2024-03-05'),\n(4, 'diana_s', 'diana@gmail.com', 28, NULL, '2024-03-20'),\n(5, 'evan', '', 19, 410, '2024-04-01');\nINSERT INTO orders VALUES\n(1, 1, 250.00, '2024-02-01'),\n(2, 1, 125.00, '2024-03-12'),\n(3, 3, 600.00, '2024-03-18'),\n(4, NULL, 90.00, '2024-03-25');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "score",
+          "score_bucket"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "180",
+            "0-200"
+          ],
+          [
+            "2",
+            "350",
+            "201-400"
+          ],
+          [
+            "3",
+            "520",
+            "401+"
+          ],
+          [
+            "4",
+            "NULL",
+            "Unrated"
+          ],
+          [
+            "5",
+            "410",
+            "401+"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO users VALUES\n(10, 'zoya', 'zoya@corp.in', 25, 200, '2024-03-01'),\n(11, 'yash ', NULL, 38, 400, '2024-03-15'),\n(12, 'tara', 'tara@corp.in', 52, 650, '2024-04-10');\nINSERT INTO orders VALUES\n(10, 10, 500.00, '2024-03-10'),\n(11, NULL, 100.00, '2024-03-20');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "score",
+          "score_bucket"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "200",
+            "0-200"
+          ],
+          [
+            "11",
+            "400",
+            "201-400"
+          ],
+          [
+            "12",
+            "650",
+            "401+"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p10",
+    "title": "Score Range Bucketing with CASE WHEN",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Calculate the percentage of transactions with `status = 'SUCCESS'` out of all transactions, rounded to 2 decimal places as `success_rate_pct`. Return a single row with `total_txns`, `success_txns`, and `success_rate_pct`.",
+    "schemaSql": "CREATE TABLE transactions (\n    txn_id INT PRIMARY KEY,\n    user_id INT NOT NULL,\n    amount NUMERIC(10,2),\n    status VARCHAR(20),\n    created_at TIMESTAMP,\n    completed_at TIMESTAMP\n);",
+    "schemaDisplay": "transactions(txn_id INT, user_id INT, amount NUMERIC, status VARCHAR, created_at TIMESTAMP, completed_at TIMESTAMP)",
+    "starterSql": "SELECT COUNT(*) AS total_txns\nFROM transactions",
+    "referenceSql": "SELECT COUNT(*) AS total_txns,\n       COUNT(*) FILTER (WHERE status = 'SUCCESS') AS success_txns,\n       ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'SUCCESS') / NULLIF(COUNT(*), 0), 2) AS success_rate_pct\nFROM transactions;",
+    "editorial": "In PostgreSQL, `COUNT(...) / COUNT(*)` is integer division (giving `0`!). Multiply by `100.0` (numeric literal) and guard division by zero with `NULLIF(COUNT(*), 0)`.",
+    "hints": [
+      "Avoid integer division: multiply numerator by `100.0` or cast `::NUMERIC`.",
+      "Wrap denominator in `NULLIF(COUNT(*), 0)` for safety."
+    ],
+    "companyTags": [
+      "TikTok",
+      "Snapchat"
+    ],
+    "topicTags": [
+      "Integer Division",
+      "NULLIF",
+      "ROUND"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(101, 1, 1500.00, 'SUCCESS', '2024-03-05 10:00:00', '2024-03-05 10:02:30'),\n(102, 1, 500.00, 'FAILED', '2024-03-06 11:15:00', '2024-03-06 11:15:45'),\n(103, 2, 2400.00, 'SUCCESS', '2024-03-18 14:20:00', '2024-03-18 14:35:00'),\n(104, 3, 800.00, 'PENDING', '2024-03-22 09:00:00', NULL),\n(105, 2, 1200.00, 'SUCCESS', '2024-04-02 16:40:00', '2024-04-02 16:45:00'),\n(106, 4, NULL, 'FAILED', '2024-04-10 18:00:00', '2024-04-10 18:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_txns",
+          "success_txns",
+          "success_rate_pct"
+        ],
+        "expectedRows": [
+          [
+            "6",
+            "3",
+            "50.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(201, 10, 999.50, 'SUCCESS', '2024-03-01 00:10:00', '2024-03-01 00:14:00'),\n(202, 10, 450.00, 'SUCCESS', '2024-03-31 23:50:00', '2024-04-01 00:05:00'),\n(203, 11, 300.00, 'FAILED', '2024-03-15 12:00:00', '2024-03-15 12:00:30'),\n(204, 12, 750.00, 'SUCCESS', '2024-05-10 08:30:00', '2024-05-10 08:32:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_txns",
+          "success_txns",
+          "success_rate_pct"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "3",
+            "75.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p11",
+    "title": "Transaction Success Rate Percentage (Integer Division Trap)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "EASY",
+    "description": "Find all transactions created in **March 2024** (`created_at` >= `'2024-03-01'` and `< '2024-04-01'`). Return `txn_id`, `user_id`, `amount`, and `status`, ordered by `txn_id` ascending.",
+    "schemaSql": "CREATE TABLE transactions (\n    txn_id INT PRIMARY KEY,\n    user_id INT NOT NULL,\n    amount NUMERIC(10,2),\n    status VARCHAR(20),\n    created_at TIMESTAMP,\n    completed_at TIMESTAMP\n);",
+    "schemaDisplay": "transactions(txn_id INT, user_id INT, amount NUMERIC, status VARCHAR, created_at TIMESTAMP, completed_at TIMESTAMP)",
+    "starterSql": "SELECT txn_id, user_id, amount, status\nFROM transactions",
+    "referenceSql": "SELECT txn_id, user_id, amount, status\nFROM transactions\nWHERE created_at >= TIMESTAMP '2024-03-01 00:00:00'\n  AND created_at < TIMESTAMP '2024-04-01 00:00:00'\nORDER BY txn_id ASC;",
+    "editorial": "Using a half-open interval `[start, next_month_start)` captures every timestamp on March 31 (including 23:59:59) AND remains index-friendly (SARGable).",
+    "hints": [
+      "Avoid `BETWEEN '2024-03-01' AND '2024-03-31'` on timestamps because it drops events after 00:00:00 on March 31!",
+      "Use `>= '2024-03-01'` and `< '2024-04-01'`."
+    ],
+    "companyTags": [
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "Dates",
+      "Half-Open Interval"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(101, 1, 1500.00, 'SUCCESS', '2024-03-05 10:00:00', '2024-03-05 10:02:30'),\n(102, 1, 500.00, 'FAILED', '2024-03-06 11:15:00', '2024-03-06 11:15:45'),\n(103, 2, 2400.00, 'SUCCESS', '2024-03-18 14:20:00', '2024-03-18 14:35:00'),\n(104, 3, 800.00, 'PENDING', '2024-03-22 09:00:00', NULL),\n(105, 2, 1200.00, 'SUCCESS', '2024-04-02 16:40:00', '2024-04-02 16:45:00'),\n(106, 4, NULL, 'FAILED', '2024-04-10 18:00:00', '2024-04-10 18:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "txn_id",
+          "user_id",
+          "amount",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "1",
+            "1500.00",
+            "SUCCESS"
+          ],
+          [
+            "102",
+            "1",
+            "500.00",
+            "FAILED"
+          ],
+          [
+            "103",
+            "2",
+            "2400.00",
+            "SUCCESS"
+          ],
+          [
+            "104",
+            "3",
+            "800.00",
+            "PENDING"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(201, 10, 999.50, 'SUCCESS', '2024-03-01 00:10:00', '2024-03-01 00:14:00'),\n(202, 10, 450.00, 'SUCCESS', '2024-03-31 23:50:00', '2024-04-01 00:05:00'),\n(203, 11, 300.00, 'FAILED', '2024-03-15 12:00:00', '2024-03-15 12:00:30'),\n(204, 12, 750.00, 'SUCCESS', '2024-05-10 08:30:00', '2024-05-10 08:32:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "txn_id",
+          "user_id",
+          "amount",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "10",
+            "999.50",
+            "SUCCESS"
+          ],
+          [
+            "202",
+            "10",
+            "450.00",
+            "SUCCESS"
+          ],
+          [
+            "203",
+            "11",
+            "300.00",
+            "FAILED"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p12",
+    "title": "March 2024 Transactions (Date Range Filter)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "MEDIUM",
+    "description": "For every completed transaction (`completed_at IS NOT NULL`), compute the processing duration in seconds as `duration_seconds` (rounded to 0 decimals / integer using `ROUND(EXTRACT(EPOCH FROM (completed_at - created_at)))`). Return `txn_id`, `status`, and `duration_seconds`, ordered by `duration_seconds` descending, `txn_id` ascending.",
+    "schemaSql": "CREATE TABLE transactions (\n    txn_id INT PRIMARY KEY,\n    user_id INT NOT NULL,\n    amount NUMERIC(10,2),\n    status VARCHAR(20),\n    created_at TIMESTAMP,\n    completed_at TIMESTAMP\n);",
+    "schemaDisplay": "transactions(txn_id INT, user_id INT, amount NUMERIC, status VARCHAR, created_at TIMESTAMP, completed_at TIMESTAMP)",
+    "starterSql": "SELECT txn_id, status\nFROM transactions",
+    "referenceSql": "SELECT txn_id, status,\n       ROUND(EXTRACT(EPOCH FROM (completed_at - created_at))) AS duration_seconds\nFROM transactions\nWHERE completed_at IS NOT NULL\nORDER BY duration_seconds DESC, txn_id ASC;",
+    "editorial": "`EXTRACT(EPOCH FROM (t2 - t1))` converts a PostgreSQL interval directly into total elapsed seconds, handling multi-hour or midnight-crossing durations cleanly.",
+    "hints": [
+      "Filter `completed_at IS NOT NULL`.",
+      "Use `EXTRACT(EPOCH FROM (completed_at - created_at))`."
+    ],
+    "companyTags": [
+      "Amazon"
+    ],
+    "topicTags": [
+      "EXTRACT EPOCH",
+      "Intervals"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(101, 1, 1500.00, 'SUCCESS', '2024-03-05 10:00:00', '2024-03-05 10:02:30'),\n(102, 1, 500.00, 'FAILED', '2024-03-06 11:15:00', '2024-03-06 11:15:45'),\n(103, 2, 2400.00, 'SUCCESS', '2024-03-18 14:20:00', '2024-03-18 14:35:00'),\n(104, 3, 800.00, 'PENDING', '2024-03-22 09:00:00', NULL),\n(105, 2, 1200.00, 'SUCCESS', '2024-04-02 16:40:00', '2024-04-02 16:45:00'),\n(106, 4, NULL, 'FAILED', '2024-04-10 18:00:00', '2024-04-10 18:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "txn_id",
+          "status",
+          "duration_seconds"
+        ],
+        "expectedRows": [
+          [
+            "103",
+            "SUCCESS",
+            "900"
+          ],
+          [
+            "105",
+            "SUCCESS",
+            "300"
+          ],
+          [
+            "101",
+            "SUCCESS",
+            "150"
+          ],
+          [
+            "106",
+            "FAILED",
+            "60"
+          ],
+          [
+            "102",
+            "FAILED",
+            "45"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(201, 10, 999.50, 'SUCCESS', '2024-03-01 00:10:00', '2024-03-01 00:14:00'),\n(202, 10, 450.00, 'SUCCESS', '2024-03-31 23:50:00', '2024-04-01 00:05:00'),\n(203, 11, 300.00, 'FAILED', '2024-03-15 12:00:00', '2024-03-15 12:00:30'),\n(204, 12, 750.00, 'SUCCESS', '2024-05-10 08:30:00', '2024-05-10 08:32:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "txn_id",
+          "status",
+          "duration_seconds"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "SUCCESS",
+            "900"
+          ],
+          [
+            "201",
+            "SUCCESS",
+            "240"
+          ],
+          [
+            "204",
+            "SUCCESS",
+            "120"
+          ],
+          [
+            "203",
+            "FAILED",
+            "30"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p13",
+    "title": "Transaction Processing Duration in Seconds",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Section 1.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Group all transactions by calendar month formatted as `'YYYY-MM'` (`month_key`), returning `month_key`, `txn_count`, and `COALESCE(SUM(amount), 0)` as `total_amount`, ordered by `month_key` ascending.",
+    "schemaSql": "CREATE TABLE transactions (\n    txn_id INT PRIMARY KEY,\n    user_id INT NOT NULL,\n    amount NUMERIC(10,2),\n    status VARCHAR(20),\n    created_at TIMESTAMP,\n    completed_at TIMESTAMP\n);",
+    "schemaDisplay": "transactions(txn_id INT, user_id INT, amount NUMERIC, status VARCHAR, created_at TIMESTAMP, completed_at TIMESTAMP)",
+    "starterSql": "SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') AS month_key\nFROM transactions",
+    "referenceSql": "SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') AS month_key,\n       COUNT(*) AS txn_count,\n       COALESCE(SUM(amount), 0) AS total_amount\nFROM transactions\nGROUP BY DATE_TRUNC('month', created_at)\nORDER BY DATE_TRUNC('month', created_at) ASC;",
+    "editorial": "`DATE_TRUNC('month', created_at)` truncates timestamps to the first moment of the month, and `TO_CHAR(..., 'YYYY-MM')` formats it cleanly for display.",
+    "hints": [
+      "Group by `DATE_TRUNC('month', created_at)` (or `TO_CHAR(..., 'YYYY-MM')`).",
+      "Use `COALESCE(SUM(amount), 0)` in case all amounts in a month are NULL."
+    ],
+    "companyTags": [
+      "Bloomberg"
+    ],
+    "topicTags": [
+      "DATE_TRUNC",
+      "TO_CHAR"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(101, 1, 1500.00, 'SUCCESS', '2024-03-05 10:00:00', '2024-03-05 10:02:30'),\n(102, 1, 500.00, 'FAILED', '2024-03-06 11:15:00', '2024-03-06 11:15:45'),\n(103, 2, 2400.00, 'SUCCESS', '2024-03-18 14:20:00', '2024-03-18 14:35:00'),\n(104, 3, 800.00, 'PENDING', '2024-03-22 09:00:00', NULL),\n(105, 2, 1200.00, 'SUCCESS', '2024-04-02 16:40:00', '2024-04-02 16:45:00'),\n(106, 4, NULL, 'FAILED', '2024-04-10 18:00:00', '2024-04-10 18:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "month_key",
+          "txn_count",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "2024-03",
+            "4",
+            "5200.00"
+          ],
+          [
+            "2024-04",
+            "2",
+            "1200.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(201, 10, 999.50, 'SUCCESS', '2024-03-01 00:10:00', '2024-03-01 00:14:00'),\n(202, 10, 450.00, 'SUCCESS', '2024-03-31 23:50:00', '2024-04-01 00:05:00'),\n(203, 11, 300.00, 'FAILED', '2024-03-15 12:00:00', '2024-03-15 12:00:30'),\n(204, 12, 750.00, 'SUCCESS', '2024-05-10 08:30:00', '2024-05-10 08:32:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "month_key",
+          "txn_count",
+          "total_amount"
+        ],
+        "expectedRows": [
+          [
+            "2024-03",
+            "3",
+            "1749.50"
+          ],
+          [
+            "2024-05",
+            "1",
+            "750.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p14",
+    "title": "Monthly Transaction Volume Summary (TO_CHAR & DATE_TRUNC)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Section 1.3 Problems",
+    "difficulty": "EASY",
+    "description": "Find users who either have a `NULL` email or an empty/whitespace-only `email`. Return `user_id` and `username` (trimmed), ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE users (\n    user_id INT PRIMARY KEY,\n    username VARCHAR(60) NOT NULL,\n    email VARCHAR(120),\n    age INT,\n    score INT,\n    signup_date DATE\n);\nCREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    user_id INT,\n    total_amount NUMERIC(10,2),\n    order_date DATE\n);",
+    "schemaDisplay": "users(user_id INT, username VARCHAR, email VARCHAR, age INT, score INT, signup_date DATE)\norders(order_id INT, user_id INT, total_amount NUMERIC, order_date DATE)",
+    "starterSql": "SELECT user_id, TRIM(username) AS username\nFROM users",
+    "referenceSql": "SELECT user_id, TRIM(username) AS username\nFROM users\nWHERE email IS NULL OR TRIM(email) = ''\nORDER BY user_id ASC;",
+    "editorial": "`NULL` and empty string `''` are different in SQL! Real-world data often contains both, so check `email IS NULL OR TRIM(email) = ''`.",
+    "hints": [
+      "`email = NULL` evaluates to UNKNOWN, never TRUE.",
+      "Check both `email IS NULL` and `TRIM(email) = ''`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "IS NULL",
+      "Empty String"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO users VALUES\n(1, '  alice_k ', 'alice@gmail.com', 22, 180, '2024-01-10'),\n(2, 'Bob_M', NULL, 31, 350, '2024-02-14'),\n(3, 'charlie', 'charlie@yahoo.com', 45, 520, '2024-03-05'),\n(4, 'diana_s', 'diana@gmail.com', 28, NULL, '2024-03-20'),\n(5, 'evan', '', 19, 410, '2024-04-01');\nINSERT INTO orders VALUES\n(1, 1, 250.00, '2024-02-01'),\n(2, 1, 125.00, '2024-03-12'),\n(3, 3, 600.00, '2024-03-18'),\n(4, NULL, 90.00, '2024-03-25');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "username"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "Bob_M"
+          ],
+          [
+            "5",
+            "evan"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO users VALUES\n(10, 'zoya', 'zoya@corp.in', 25, 200, '2024-03-01'),\n(11, 'yash ', NULL, 38, 400, '2024-03-15'),\n(12, 'tara', 'tara@corp.in', 52, 650, '2024-04-10');\nINSERT INTO orders VALUES\n(10, 10, 500.00, '2024-03-10'),\n(11, NULL, 100.00, '2024-03-20');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "username"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "yash"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p15",
+    "title": "Users Missing Valid Email Address",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Section 1.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Find all employees whose `manager_id` is NOT equal to `1` — **including** top-level employees whose `manager_id` is `NULL`! Return `emp_id`, `full_name`, and `manager_id`, ordered by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, manager_id\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, manager_id\nFROM employees\nWHERE manager_id IS DISTINCT FROM 1\nORDER BY emp_id ASC;",
+    "editorial": "Writing `WHERE manager_id != 1` silently drops rows where `manager_id IS NULL` because `NULL != 1` is `UNKNOWN`! PostgreSQL's `IS DISTINCT FROM` treats NULL as a regular comparable value.",
+    "hints": [
+      "`manager_id != 1` drops NULL rows!",
+      "Use PostgreSQL's `manager_id IS DISTINCT FROM 1` (or `manager_id != 1 OR manager_id IS NULL`)."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "IS DISTINCT FROM",
+      "Three-Valued Logic"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "manager_id"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav Sharma",
+            "NULL"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "3"
+          ],
+          [
+            "6",
+            "Meera Nair",
+            "3"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "4"
+          ],
+          [
+            "8",
+            "Ananya Das",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "manager_id"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "NULL"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "10"
+          ],
+          [
+            "12",
+            "Neha Gupta",
+            "10"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "10"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "10"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p16",
+    "title": "NULL-Safe Manager Exclusion (IS DISTINCT FROM)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Section 1.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Compute a single summary row from `employees` showing: `total_employees` (`COUNT(*)`), `employees_with_bonus` (`COUNT(bonus)`), `avg_bonus_non_null` (`ROUND(AVG(bonus), 2)`), and `avg_bonus_all` (`ROUND(AVG(COALESCE(bonus, 0)), 2)`).",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT COUNT(*) AS total_employees\nFROM employees",
+    "referenceSql": "SELECT COUNT(*) AS total_employees,\n       COUNT(bonus) AS employees_with_bonus,\n       ROUND(AVG(bonus), 2) AS avg_bonus_non_null,\n       ROUND(AVG(COALESCE(bonus, 0)), 2) AS avg_bonus_all\nFROM employees;",
+    "editorial": "`AVG(bonus)` divides only by non-NULL rows (ignoring NULLs, while including `0`), whereas `AVG(COALESCE(bonus, 0))` divides by ALL employees.",
+    "hints": [
+      "`COUNT(bonus)` counts non-NULL values (including 0).",
+      "`AVG(COALESCE(bonus, 0))` treats missing bonus as 0."
+    ],
+    "companyTags": [
+      "Microsoft"
+    ],
+    "topicTags": [
+      "COUNT vs COUNT(col)",
+      "AVG & NULL"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_employees",
+          "employees_with_bonus",
+          "avg_bonus_non_null",
+          "avg_bonus_all"
+        ],
+        "expectedRows": [
+          [
+            "8",
+            "5",
+            "7600.00",
+            "4750.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_employees",
+          "employees_with_bonus",
+          "avg_bonus_non_null",
+          "avg_bonus_all"
+        ],
+        "expectedRows": [
+          [
+            "5",
+            "3",
+            "8666.67",
+            "5200.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p17",
+    "title": "COUNT(*) vs COUNT(column) & AVG NULL Behavior",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Section 1.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Find all users (`user_id`, `TRIM(username) AS username`) who have **never placed an order** in the `orders` table, ordered by `user_id` ascending. Note: the `orders` table contains a row where `user_id IS NULL`!",
+    "schemaSql": "CREATE TABLE users (\n    user_id INT PRIMARY KEY,\n    username VARCHAR(60) NOT NULL,\n    email VARCHAR(120),\n    age INT,\n    score INT,\n    signup_date DATE\n);\nCREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    user_id INT,\n    total_amount NUMERIC(10,2),\n    order_date DATE\n);",
+    "schemaDisplay": "users(user_id INT, username VARCHAR, email VARCHAR, age INT, score INT, signup_date DATE)\norders(order_id INT, user_id INT, total_amount NUMERIC, order_date DATE)",
+    "starterSql": "SELECT u.user_id, TRIM(u.username) AS username\nFROM users u",
+    "referenceSql": "SELECT u.user_id, TRIM(u.username) AS username\nFROM users u\nWHERE NOT EXISTS (\n    SELECT 1 FROM orders o WHERE o.user_id = u.user_id\n)\nORDER BY u.user_id ASC;",
+    "editorial": "Classic FAANG trap: `WHERE user_id NOT IN (SELECT user_id FROM orders)` returns **0 rows** when `orders.user_id` contains even a single `NULL`! Use `NOT EXISTS` (or `LEFT JOIN ... WHERE o.user_id IS NULL`).",
+    "hints": [
+      "Do NOT write `WHERE user_id NOT IN (SELECT user_id FROM orders)` without filtering NULLs!",
+      "Prefer `WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.user_id)`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Oracle"
+    ],
+    "topicTags": [
+      "NOT IN NULL Trap",
+      "NOT EXISTS"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO users VALUES\n(1, '  alice_k ', 'alice@gmail.com', 22, 180, '2024-01-10'),\n(2, 'Bob_M', NULL, 31, 350, '2024-02-14'),\n(3, 'charlie', 'charlie@yahoo.com', 45, 520, '2024-03-05'),\n(4, 'diana_s', 'diana@gmail.com', 28, NULL, '2024-03-20'),\n(5, 'evan', '', 19, 410, '2024-04-01');\nINSERT INTO orders VALUES\n(1, 1, 250.00, '2024-02-01'),\n(2, 1, 125.00, '2024-03-12'),\n(3, 3, 600.00, '2024-03-18'),\n(4, NULL, 90.00, '2024-03-25');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "username"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "Bob_M"
+          ],
+          [
+            "4",
+            "diana_s"
+          ],
+          [
+            "5",
+            "evan"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO users VALUES\n(10, 'zoya', 'zoya@corp.in', 25, 200, '2024-03-01'),\n(11, 'yash ', NULL, 38, 400, '2024-03-15'),\n(12, 'tara', 'tara@corp.in', 52, 650, '2024-04-10');\nINSERT INTO orders VALUES\n(10, 10, 500.00, '2024-03-10'),\n(11, NULL, 100.00, '2024-03-20');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "username"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "yash"
+          ],
+          [
+            "12",
+            "tara"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p18",
+    "title": "Avoid the NOT IN + NULL Trap (Users Without Orders)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Section 1.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For every employee, calculate `bonus_to_salary_pct` as `ROUND(100.0 * COALESCE(bonus, 0) / NULLIF(salary, 0), 2)` and `salary_per_bonus` as `ROUND(salary / NULLIF(bonus, 0), 2)`. Return `emp_id`, `full_name`, `bonus_to_salary_pct`, and `salary_per_bonus`, ordered by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name,\n       ROUND(100.0 * COALESCE(bonus, 0) / NULLIF(salary, 0), 2) AS bonus_to_salary_pct,\n       ROUND(salary / NULLIF(bonus, 0), 2) AS salary_per_bonus\nFROM employees\nORDER BY emp_id ASC;",
+    "editorial": "Notice employee #7 has `bonus = 0`! Dividing by `bonus` directly causes a PostgreSQL `division by zero` error. `NULLIF(bonus, 0)` turns `0` into `NULL`, safely returning `NULL` instead of crashing.",
+    "hints": [
+      "Watch out for rows where `bonus = 0`!",
+      "`NULLIF(bonus, 0)` returns NULL when `bonus` is 0, preventing division-by-zero errors."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "NULLIF",
+      "Safe Division"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "bonus_to_salary_pct",
+          "salary_per_bonus"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav Sharma",
+            "10.53",
+            "9.50"
+          ],
+          [
+            "2",
+            "Diya Patel",
+            "0.00",
+            "NULL"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "9.09",
+            "11.00"
+          ],
+          [
+            "4",
+            "Sneha Iyer",
+            "13.64",
+            "7.33"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "9.09",
+            "11.00"
+          ],
+          [
+            "6",
+            "Meera Nair",
+            "0.00",
+            "NULL"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "0.00",
+            "NULL"
+          ],
+          [
+            "8",
+            "Ananya Das",
+            "0.00",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "bonus_to_salary_pct",
+          "salary_per_bonus"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "14.81",
+            "6.75"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "0.00",
+            "NULL"
+          ],
+          [
+            "12",
+            "Neha Gupta",
+            "10.00",
+            "10.00"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "0.00",
+            "NULL"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "0.00",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p19",
+    "title": "Safe Division Using NULLIF",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Section 1.3 Problems",
+    "difficulty": "EASY",
+    "description": "Count employees per department, labeling NULL departments as `'Unassigned'`. Return `department_name` and `emp_count`, ordered by `emp_count` descending, `department_name` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT COALESCE(department, 'Unassigned') AS department_name, COUNT(*) AS emp_count\nFROM employees",
+    "referenceSql": "SELECT COALESCE(department, 'Unassigned') AS department_name,\n       COUNT(*) AS emp_count\nFROM employees\nGROUP BY COALESCE(department, 'Unassigned')\nORDER BY emp_count DESC, department_name ASC;",
+    "editorial": "Unlike `=`, `GROUP BY` groups all `NULL` values together into one single bucket. Wrapping with `COALESCE` gives that bucket a readable label.",
+    "hints": [
+      "Use `COALESCE(department, 'Unassigned')` in both `SELECT` and `GROUP BY`.",
+      "Order by `emp_count DESC, department_name ASC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "GROUP BY NULL",
+      "COALESCE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department_name",
+          "emp_count"
+        ],
+        "expectedRows": [
+          [
+            "Engineering",
+            "4"
+          ],
+          [
+            "HR",
+            "1"
+          ],
+          [
+            "Product",
+            "1"
+          ],
+          [
+            "Sales",
+            "1"
+          ],
+          [
+            "Unassigned",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "department_name",
+          "emp_count"
+        ],
+        "expectedRows": [
+          [
+            "Engineering",
+            "2"
+          ],
+          [
+            "Product",
+            "1"
+          ],
+          [
+            "Sales",
+            "1"
+          ],
+          [
+            "Unassigned",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-p20",
+    "title": "GROUP BY Department Including Unassigned (NULL) Group",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Calculate the final `net_price` for each product as `ROUND(price * (1 - COALESCE(discount_pct, 0) / 100.0), 2)`. Return `product_id`, `product_name`, and `net_price`, ordered by `net_price` descending, `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, product_name\nFROM products",
+    "referenceSql": "SELECT product_id, product_name,\n       ROUND(price * (1 - COALESCE(discount_pct, 0) / 100.0), 2) AS net_price\nFROM products\nORDER BY net_price DESC, product_id ASC;",
+    "editorial": "Wrap `discount_pct` in `COALESCE(..., 0)` so products without a discount keep their full price instead of turning `net_price` into NULL.",
+    "hints": [
+      "Any arithmetic with NULL returns NULL.",
+      "Use `COALESCE(discount_pct, 0)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "COALESCE",
+      "Arithmetic"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "net_price"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Pro Laptop 15",
+            "1080.00"
+          ],
+          [
+            "8",
+            "Noise Cancelling Headphones",
+            "256.00"
+          ],
+          [
+            "4",
+            "Mechanical Keyboard",
+            "150.00"
+          ],
+          [
+            "3",
+            "Designing Data Systems",
+            "52.25"
+          ],
+          [
+            "2",
+            "USB-C Hub",
+            "45.00"
+          ],
+          [
+            "6",
+            "SQL Mastery Guide",
+            "40.00"
+          ],
+          [
+            "5",
+            "Desk Lamp LED",
+            "32.73"
+          ],
+          [
+            "7",
+            "Mystery Cable",
+            "12.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "net_price"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "4K Monitor",
+            "393.75"
+          ],
+          [
+            "13",
+            "Ergonomic Chair",
+            "350.00"
+          ],
+          [
+            "12",
+            "Java Concurrency",
+            "60.00"
+          ],
+          [
+            "14",
+            "Adapter Kit",
+            "22.50"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb01",
+    "title": "Effective Discounted Price Calculation",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Label every product's `stock_status`: `'OUT_OF_STOCK'` if `stock_qty = 0`, `'LOW_STOCK'` if `stock_qty BETWEEN 1 AND 15`, else `'IN_STOCK'`. Return `product_id`, `product_name`, `stock_qty`, and `stock_status`, ordered by `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, product_name, stock_qty\nFROM products",
+    "referenceSql": "SELECT product_id, product_name, stock_qty,\n       CASE\n           WHEN stock_qty = 0 THEN 'OUT_OF_STOCK'\n           WHEN stock_qty <= 15 THEN 'LOW_STOCK'\n           ELSE 'IN_STOCK'\n       END AS stock_status\nFROM products\nORDER BY product_id ASC;",
+    "editorial": "Simple threshold bucketing with `CASE WHEN`.",
+    "hints": [
+      "Check `stock_qty = 0` first.",
+      "Then `stock_qty <= 15`, then `ELSE 'IN_STOCK'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "CASE WHEN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "stock_qty",
+          "stock_status"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Pro Laptop 15",
+            "15",
+            "LOW_STOCK"
+          ],
+          [
+            "2",
+            "USB-C Hub",
+            "120",
+            "IN_STOCK"
+          ],
+          [
+            "3",
+            "Designing Data Systems",
+            "0",
+            "OUT_OF_STOCK"
+          ],
+          [
+            "4",
+            "Mechanical Keyboard",
+            "42",
+            "IN_STOCK"
+          ],
+          [
+            "5",
+            "Desk Lamp LED",
+            "8",
+            "LOW_STOCK"
+          ],
+          [
+            "6",
+            "SQL Mastery Guide",
+            "25",
+            "IN_STOCK"
+          ],
+          [
+            "7",
+            "Mystery Cable",
+            "5",
+            "LOW_STOCK"
+          ],
+          [
+            "8",
+            "Noise Cancelling Headphones",
+            "0",
+            "OUT_OF_STOCK"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "stock_qty",
+          "stock_status"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "4K Monitor",
+            "10",
+            "LOW_STOCK"
+          ],
+          [
+            "12",
+            "Java Concurrency",
+            "30",
+            "IN_STOCK"
+          ],
+          [
+            "13",
+            "Ergonomic Chair",
+            "0",
+            "OUT_OF_STOCK"
+          ],
+          [
+            "14",
+            "Adapter Kit",
+            "50",
+            "IN_STOCK"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb02",
+    "title": "Out-of-Stock or Low-Stock Inventory Alert",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `product_id`, `sku`, and `product_name` for all products whose `sku` starts with `'EL-'` and whose `stock_qty > 0`, ordered by `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, sku, product_name\nFROM products",
+    "referenceSql": "SELECT product_id, sku, product_name\nFROM products\nWHERE sku LIKE 'EL-%' AND stock_qty > 0\nORDER BY product_id ASC;",
+    "editorial": "Prefix `LIKE 'EL-%'` matches any SKU beginning with `EL-` and can leverage a standard B-Tree index.",
+    "hints": [
+      "Use `sku LIKE 'EL-%'`.",
+      "Combine with `AND stock_qty > 0`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "LIKE",
+      "AND"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "sku",
+          "product_name"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "EL-101",
+            "Pro Laptop 15"
+          ],
+          [
+            "2",
+            "EL-102",
+            "USB-C Hub"
+          ],
+          [
+            "4",
+            "EL-103",
+            "Mechanical Keyboard"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "sku",
+          "product_name"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "EL-201",
+            "4K Monitor"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb03",
+    "title": "SKU Prefix Pattern Match",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Find all products where `discount_pct` is either `NULL` or equal to `0`. Return `product_id`, `product_name`, and `discount_pct`, ordered by `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, product_name, discount_pct\nFROM products",
+    "referenceSql": "SELECT product_id, product_name, discount_pct\nFROM products\nWHERE discount_pct IS NULL OR discount_pct = 0\nORDER BY product_id ASC;",
+    "editorial": "Alternatively, `COALESCE(discount_pct, 0) = 0` works cleanly as well.",
+    "hints": [
+      "Check both `discount_pct IS NULL` and `discount_pct = 0`.",
+      "Order by `product_id ASC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "IS NULL",
+      "OR"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "discount_pct"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "USB-C Hub",
+            "NULL"
+          ],
+          [
+            "4",
+            "Mechanical Keyboard",
+            "0.00"
+          ],
+          [
+            "6",
+            "SQL Mastery Guide",
+            "NULL"
+          ],
+          [
+            "7",
+            "Mystery Cable",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "discount_pct"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "Java Concurrency",
+            "0.00"
+          ],
+          [
+            "13",
+            "Ergonomic Chair",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb04",
+    "title": "Products Without Active Discount",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Find all products launched in the year `2024`. Return `product_id`, `product_name`, `launch_date`, and `EXTRACT(MONTH FROM launch_date)::INT` as `launch_month`, ordered by `launch_date` ascending, `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, product_name, launch_date\nFROM products",
+    "referenceSql": "SELECT product_id, product_name, launch_date,\n       EXTRACT(MONTH FROM launch_date)::INT AS launch_month\nFROM products\nWHERE launch_date >= DATE '2024-01-01' AND launch_date < DATE '2025-01-01'\nORDER BY launch_date ASC, product_id ASC;",
+    "editorial": "Use a date range in `WHERE` and `EXTRACT(MONTH FROM launch_date)::INT` in `SELECT`.",
+    "hints": [
+      "Filter `launch_date >= '2024-01-01' AND launch_date < '2025-01-01'`.",
+      "Cast `EXTRACT(MONTH ...)` to `INT`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "EXTRACT",
+      "Dates"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "launch_date",
+          "launch_month"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "USB-C Hub",
+            "2024-01-18",
+            "1"
+          ],
+          [
+            "4",
+            "Mechanical Keyboard",
+            "2024-03-11",
+            "3"
+          ],
+          [
+            "6",
+            "SQL Mastery Guide",
+            "2024-03-29",
+            "3"
+          ],
+          [
+            "7",
+            "Mystery Cable",
+            "2024-04-05",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "launch_date",
+          "launch_month"
+        ],
+        "expectedRows": [
+          [
+            "13",
+            "Ergonomic Chair",
+            "2024-02-20",
+            "2"
+          ],
+          [
+            "11",
+            "4K Monitor",
+            "2024-03-01",
+            "3"
+          ],
+          [
+            "14",
+            "Adapter Kit",
+            "2024-03-31",
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb05",
+    "title": "Extract Launch Year & Filter 2024 Launches",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Extract the first 2 characters of `sku` as `sku_prefix` and count how many products share each `sku_prefix`. Return `sku_prefix` and `product_count`, ordered by `product_count` descending, `sku_prefix` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT SUBSTRING(sku FROM 1 FOR 2) AS sku_prefix\nFROM products",
+    "referenceSql": "SELECT SUBSTRING(sku FROM 1 FOR 2) AS sku_prefix,\n       COUNT(*) AS product_count\nFROM products\nGROUP BY SUBSTRING(sku FROM 1 FOR 2)\nORDER BY product_count DESC, sku_prefix ASC;",
+    "editorial": "PostgreSQL `SUBSTRING(str FROM start FOR len)` (1-indexed) or `LEFT(sku, 2)` extracts fixed prefixes.",
+    "hints": [
+      "SQL `SUBSTRING` starts at position 1, not 0.",
+      "Group by the extracted prefix."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "SUBSTRING",
+      "GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku_prefix",
+          "product_count"
+        ],
+        "expectedRows": [
+          [
+            "EL",
+            "4"
+          ],
+          [
+            "BK",
+            "2"
+          ],
+          [
+            "HM",
+            "1"
+          ],
+          [
+            "UN",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "sku_prefix",
+          "product_count"
+        ],
+        "expectedRows": [
+          [
+            "BK",
+            "1"
+          ],
+          [
+            "EL",
+            "1"
+          ],
+          [
+            "HM",
+            "1"
+          ],
+          [
+            "UN",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb06",
+    "title": "Extract SKU Category Code with SUBSTRING",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s1",
+    "sectionLabel": "Section 1.1 — Command Families & Evaluation Order",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Compute `inventory_value` as `price * stock_qty` for each product. Return `product_id`, `product_name`, and `inventory_value` ONLY where `inventory_value >= 2000`, ordered by `inventory_value` descending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, product_name, price * stock_qty AS inventory_value\nFROM products",
+    "referenceSql": "SELECT product_id, product_name, price * stock_qty AS inventory_value\nFROM products\nWHERE price * stock_qty >= 2000\nORDER BY inventory_value DESC;",
+    "editorial": "Remember `WHERE` cannot reference the `SELECT` alias `inventory_value` directly.",
+    "hints": [
+      "Repeat `price * stock_qty >= 2000` in `WHERE`.",
+      "Sort by `inventory_value DESC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Evaluation Order",
+      "Arithmetic"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "inventory_value"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Pro Laptop 15",
+            "18000.00"
+          ],
+          [
+            "4",
+            "Mechanical Keyboard",
+            "6300.00"
+          ],
+          [
+            "2",
+            "USB-C Hub",
+            "5400.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "inventory_value"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "4K Monitor",
+            "4500.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb07",
+    "title": "Inventory Valuation Above Threshold",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Return `product_id`, `product_name`, and `category` for all products whose `category` is NOT `'Books'` — **including** products where `category IS NULL`. Order by `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, product_name, category\nFROM products",
+    "referenceSql": "SELECT product_id, product_name, category\nFROM products\nWHERE category IS DISTINCT FROM 'Books'\nORDER BY product_id ASC;",
+    "editorial": "`category != 'Books'` drops NULL rows; `category IS DISTINCT FROM 'Books'` safely retains them.",
+    "hints": [
+      "Do not rely on `category != 'Books'` alone.",
+      "Use `category IS DISTINCT FROM 'Books'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "IS DISTINCT FROM",
+      "NULL"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "category"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Pro Laptop 15",
+            "Electronics"
+          ],
+          [
+            "2",
+            "USB-C Hub",
+            "Electronics"
+          ],
+          [
+            "4",
+            "Mechanical Keyboard",
+            "Electronics"
+          ],
+          [
+            "5",
+            "Desk Lamp LED",
+            "Home"
+          ],
+          [
+            "7",
+            "Mystery Cable",
+            "NULL"
+          ],
+          [
+            "8",
+            "Noise Cancelling Headphones",
+            "Electronics"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "category"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "4K Monitor",
+            "Electronics"
+          ],
+          [
+            "13",
+            "Ergonomic Chair",
+            "Home"
+          ],
+          [
+            "14",
+            "Adapter Kit",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb08",
+    "title": "Non-Books Catalog Including Uncategorized Items",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Find all products that are in `'Electronics'` OR `'Home'`, AND have `price >= 100`. Return `product_id`, `product_name`, `category`, and `price`, ordered by `price` descending, `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, product_name, category, price\nFROM products",
+    "referenceSql": "SELECT product_id, product_name, category, price\nFROM products\nWHERE (category = 'Electronics' OR category = 'Home')\n  AND price >= 100\nORDER BY price DESC, product_id ASC;",
+    "editorial": "`AND` binds tighter than `OR`! Without parentheses, `category = 'Electronics' OR category = 'Home' AND price >= 100` would return cheap Electronics too.",
+    "hints": [
+      "Wrap `OR` conditions in parentheses when combining with `AND`.",
+      "Or use `category IN ('Electronics', 'Home')`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "AND/OR Precedence"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "category",
+          "price"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Pro Laptop 15",
+            "Electronics",
+            "1200.00"
+          ],
+          [
+            "8",
+            "Noise Cancelling Headphones",
+            "Electronics",
+            "320.00"
+          ],
+          [
+            "4",
+            "Mechanical Keyboard",
+            "Electronics",
+            "150.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "product_name",
+          "category",
+          "price"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "4K Monitor",
+            "Electronics",
+            "450.00"
+          ],
+          [
+            "13",
+            "Ergonomic Chair",
+            "Home",
+            "350.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb09",
+    "title": "Operator Precedence: AND vs OR",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "For each non-NULL `category`, compute `total_products`, `in_stock_products` (`stock_qty > 0`), and `in_stock_pct` rounded to 2 decimal places. Order by `category` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT category\nFROM products",
+    "referenceSql": "SELECT category,\n       COUNT(*) AS total_products,\n       COUNT(*) FILTER (WHERE stock_qty > 0) AS in_stock_products,\n       ROUND(100.0 * COUNT(*) FILTER (WHERE stock_qty > 0) / COUNT(*), 2) AS in_stock_pct\nFROM products\nWHERE category IS NOT NULL\nGROUP BY category\nORDER BY category ASC;",
+    "editorial": "Uses PostgreSQL's `FILTER (WHERE ...)` clause alongside decimal multiplication `100.0 *` to avoid integer division.",
+    "hints": [
+      "Exclude NULL categories in `WHERE`.",
+      "Multiply by `100.0` before dividing by `COUNT(*)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Conditional Aggregation",
+      "Integer Division"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "category",
+          "total_products",
+          "in_stock_products",
+          "in_stock_pct"
+        ],
+        "expectedRows": [
+          [
+            "Books",
+            "2",
+            "1",
+            "50.00"
+          ],
+          [
+            "Electronics",
+            "4",
+            "3",
+            "75.00"
+          ],
+          [
+            "Home",
+            "1",
+            "1",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "category",
+          "total_products",
+          "in_stock_products",
+          "in_stock_pct"
+        ],
+        "expectedRows": [
+          [
+            "Books",
+            "1",
+            "1",
+            "100.00"
+          ],
+          [
+            "Electronics",
+            "1",
+            "1",
+            "100.00"
+          ],
+          [
+            "Home",
+            "1",
+            "0",
+            "0.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb10",
+    "title": "Percentage of In-Stock Products per Category",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `emp_id`, `full_name`, and `hire_date` for employees hired on or after `MAKE_DATE(2023, 6, 1)`, ordered by `hire_date` ascending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, hire_date\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, hire_date\nFROM employees\nWHERE hire_date >= MAKE_DATE(2023, 6, 1)\nORDER BY hire_date ASC, emp_id ASC;",
+    "editorial": "`MAKE_DATE(year, month, day)` constructs a strongly typed PostgreSQL `DATE` without string-format ambiguity.",
+    "hints": [
+      "Use `MAKE_DATE(2023, 6, 1)`.",
+      "Order by `hire_date ASC, emp_id ASC`."
+    ],
+    "companyTags": [
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "MAKE_DATE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "hire_date"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "Diya Patel",
+            "2023-07-01"
+          ],
+          [
+            "6",
+            "Meera Nair",
+            "2023-09-05"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "2024-02-12"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "2024-05-18"
+          ],
+          [
+            "8",
+            "Ananya Das",
+            "2024-06-01"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "hire_date"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "Neha Gupta",
+            "2023-12-25"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "2024-01-15"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb11",
+    "title": "Construct Specific Date with MAKE_DATE",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `emp_id`, `full_name`, and `hire_date` for all employees whose hire month is between January (1) and June (6) inclusive, regardless of year. Order by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, hire_date\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, hire_date\nFROM employees\nWHERE EXTRACT(MONTH FROM hire_date) BETWEEN 1 AND 6\nORDER BY emp_id ASC;",
+    "editorial": "`EXTRACT(MONTH FROM hire_date)` returns 1..12 regardless of year.",
+    "hints": [
+      "Use `EXTRACT(MONTH FROM hire_date) BETWEEN 1 AND 6`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "EXTRACT",
+      "BETWEEN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "hire_date"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav Sharma",
+            "2022-03-15"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "2023-01-20"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "2024-02-12"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "2024-05-18"
+          ],
+          [
+            "8",
+            "Ananya Das",
+            "2024-06-01"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "hire_date"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "2020-04-10"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "2023-03-12"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "2024-01-15"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb12",
+    "title": "Employees Hired in First Half of Any Year",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Assuming today's reference date is `'2025-01-01'`, compute each active employee's tenure in days as `(DATE '2025-01-01' - hire_date)` named `tenure_days`. Return `emp_id`, `full_name`, and `tenure_days`, ordered by `tenure_days` descending, `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name,\n       (DATE '2025-01-01' - hire_date) AS tenure_days\nFROM employees\nWHERE is_active = TRUE\nORDER BY tenure_days DESC, emp_id ASC;",
+    "editorial": "In PostgreSQL, subtracting two `DATE` values directly yields an `INTEGER` representing exact days.",
+    "hints": [
+      "Filter `is_active = TRUE`.",
+      "Subtract `DATE '2025-01-01' - hire_date`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Date Arithmetic"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "tenure_days"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Sneha Iyer",
+            "1148"
+          ],
+          [
+            "1",
+            "Aarav Sharma",
+            "1023"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "712"
+          ],
+          [
+            "2",
+            "Diya Patel",
+            "550"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "324"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "228"
+          ],
+          [
+            "8",
+            "Ananya Das",
+            "214"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "tenure_days"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "1727"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "866"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "661"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "352"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb13",
+    "title": "Tenure in Days Relative to Reference Date",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Produce a formatted label `emp_label` as `CONCAT(full_name, ' (', COALESCE(department, 'Unassigned'), ')')` for each employee. Return `emp_id` and `emp_label`, ordered by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id\nFROM employees",
+    "referenceSql": "SELECT emp_id,\n       CONCAT(full_name, ' (', COALESCE(department, 'Unassigned'), ')') AS emp_label\nFROM employees\nORDER BY emp_id ASC;",
+    "editorial": "`CONCAT()` ignores NULL arguments whereas `||` turns the whole string NULL. Still, `COALESCE` lets us insert `'Unassigned'` cleanly.",
+    "hints": [
+      "Use `CONCAT(full_name, ' (', COALESCE(department, 'Unassigned'), ')')`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "CONCAT",
+      "COALESCE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_label"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav Sharma (Engineering)"
+          ],
+          [
+            "2",
+            "Diya Patel (Engineering)"
+          ],
+          [
+            "3",
+            "Rohan Verma (Product)"
+          ],
+          [
+            "4",
+            "Sneha Iyer (Engineering)"
+          ],
+          [
+            "5",
+            "Kabir Rao (Sales)"
+          ],
+          [
+            "6",
+            "Meera Nair (HR)"
+          ],
+          [
+            "7",
+            "Vikram Joshi (Engineering)"
+          ],
+          [
+            "8",
+            "Ananya Das (Unassigned)"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "emp_label"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon (Engineering)"
+          ],
+          [
+            "11",
+            "Arjun Reddy (Engineering)"
+          ],
+          [
+            "12",
+            "Neha Gupta (Sales)"
+          ],
+          [
+            "13",
+            "Siddharth Roy (Product)"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni (Unassigned)"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb14",
+    "title": "Display Label with CONCAT and COALESCE",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Bucket users into `age_group`: `'Under 25'` (`age < 25`), `'25-39'` (`age BETWEEN 25 AND 39`), and `'40+'` (`age >= 40`). Return `age_group` and `user_count`, ordered by `age_group` ascending.",
+    "schemaSql": "CREATE TABLE users (\n    user_id INT PRIMARY KEY,\n    username VARCHAR(60) NOT NULL,\n    email VARCHAR(120),\n    age INT,\n    score INT,\n    signup_date DATE\n);\nCREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    user_id INT,\n    total_amount NUMERIC(10,2),\n    order_date DATE\n);",
+    "schemaDisplay": "users(user_id INT, username VARCHAR, email VARCHAR, age INT, score INT, signup_date DATE)\norders(order_id INT, user_id INT, total_amount NUMERIC, order_date DATE)",
+    "starterSql": "SELECT age\nFROM users",
+    "referenceSql": "SELECT CASE\n           WHEN age < 25 THEN 'Under 25'\n           WHEN age <= 39 THEN '25-39'\n           ELSE '40+'\n       END AS age_group,\n       COUNT(*) AS user_count\nFROM users\nGROUP BY 1\nORDER BY age_group ASC;",
+    "editorial": "Grouping by a `CASE WHEN` expression creates clean demographic histograms.",
+    "hints": [
+      "Use `CASE WHEN` for the three age bands and `GROUP BY` that expression."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "CASE WHEN",
+      "GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO users VALUES\n(1, '  alice_k ', 'alice@gmail.com', 22, 180, '2024-01-10'),\n(2, 'Bob_M', NULL, 31, 350, '2024-02-14'),\n(3, 'charlie', 'charlie@yahoo.com', 45, 520, '2024-03-05'),\n(4, 'diana_s', 'diana@gmail.com', 28, NULL, '2024-03-20'),\n(5, 'evan', '', 19, 410, '2024-04-01');\nINSERT INTO orders VALUES\n(1, 1, 250.00, '2024-02-01'),\n(2, 1, 125.00, '2024-03-12'),\n(3, 3, 600.00, '2024-03-18'),\n(4, NULL, 90.00, '2024-03-25');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "age_group",
+          "user_count"
+        ],
+        "expectedRows": [
+          [
+            "25-39",
+            "2"
+          ],
+          [
+            "40+",
+            "1"
+          ],
+          [
+            "Under 25",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO users VALUES\n(10, 'zoya', 'zoya@corp.in', 25, 200, '2024-03-01'),\n(11, 'yash ', NULL, 38, 400, '2024-03-15'),\n(12, 'tara', 'tara@corp.in', 52, 650, '2024-04-10');\nINSERT INTO orders VALUES\n(10, 10, 500.00, '2024-03-10'),\n(11, NULL, 100.00, '2024-03-20');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "age_group",
+          "user_count"
+        ],
+        "expectedRows": [
+          [
+            "25-39",
+            "2"
+          ],
+          [
+            "40+",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb15",
+    "title": "Age Group Summary with CASE WHEN",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `emp_id`, `full_name`, and `role` for active employees whose `role` is NOT in `('Intern', 'Contractor')` (if `role` were NULL, still keep them!). Order by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, role\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, role\nFROM employees\nWHERE is_active = TRUE\n  AND (role IS NULL OR role NOT IN ('Intern', 'Contractor'))\nORDER BY emp_id ASC;",
+    "editorial": "`NOT IN` drops NULL values unless explicitly preserved with `role IS NULL OR ...`.",
+    "hints": [
+      "Combine `is_active = TRUE` with `(role IS NULL OR role NOT IN ('Intern', 'Contractor'))`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "NOT IN",
+      "NULL Safety"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "role"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Aarav Sharma",
+            "SDE-2"
+          ],
+          [
+            "2",
+            "Diya Patel",
+            "SDE-1"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "PM"
+          ],
+          [
+            "4",
+            "Sneha Iyer",
+            "SDE-2"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "AE"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "SDE-1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "role"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "SDE-3"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "SDE-1"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "APM"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb16",
+    "title": "Filter Out Specific Roles Safely",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "Find users whose `email` ends with `'@gmail.com'` (case-insensitive) OR whose `score >= 500`. Return `user_id`, `TRIM(username) AS username`, `email`, and `score`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE users (\n    user_id INT PRIMARY KEY,\n    username VARCHAR(60) NOT NULL,\n    email VARCHAR(120),\n    age INT,\n    score INT,\n    signup_date DATE\n);\nCREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    user_id INT,\n    total_amount NUMERIC(10,2),\n    order_date DATE\n);",
+    "schemaDisplay": "users(user_id INT, username VARCHAR, email VARCHAR, age INT, score INT, signup_date DATE)\norders(order_id INT, user_id INT, total_amount NUMERIC, order_date DATE)",
+    "starterSql": "SELECT user_id, TRIM(username) AS username, email, score\nFROM users",
+    "referenceSql": "SELECT user_id, TRIM(username) AS username, email, score\nFROM users\nWHERE email ILIKE '%@gmail.com' OR score >= 500\nORDER BY user_id ASC;",
+    "editorial": "In three-valued logic, `UNKNOWN OR TRUE` evaluates to `TRUE` — so a row with NULL email and score >= 500 is still returned!",
+    "hints": [
+      "Use `email ILIKE '%@gmail.com' OR score >= 500`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "OR",
+      "Three-Valued Logic"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO users VALUES\n(1, '  alice_k ', 'alice@gmail.com', 22, 180, '2024-01-10'),\n(2, 'Bob_M', NULL, 31, 350, '2024-02-14'),\n(3, 'charlie', 'charlie@yahoo.com', 45, 520, '2024-03-05'),\n(4, 'diana_s', 'diana@gmail.com', 28, NULL, '2024-03-20'),\n(5, 'evan', '', 19, 410, '2024-04-01');\nINSERT INTO orders VALUES\n(1, 1, 250.00, '2024-02-01'),\n(2, 1, 125.00, '2024-03-12'),\n(3, 3, 600.00, '2024-03-18'),\n(4, NULL, 90.00, '2024-03-25');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "username",
+          "email",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "alice_k",
+            "alice@gmail.com",
+            "180"
+          ],
+          [
+            "3",
+            "charlie",
+            "charlie@yahoo.com",
+            "520"
+          ],
+          [
+            "4",
+            "diana_s",
+            "diana@gmail.com",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO users VALUES\n(10, 'zoya', 'zoya@corp.in', 25, 200, '2024-03-01'),\n(11, 'yash ', NULL, 38, 400, '2024-03-15'),\n(12, 'tara', 'tara@corp.in', 52, 650, '2024-04-10');\nINSERT INTO orders VALUES\n(10, 10, 500.00, '2024-03-10'),\n(11, NULL, 100.00, '2024-03-20');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "username",
+          "email",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "tara",
+            "tara@corp.in",
+            "650"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb17",
+    "title": "Gmail Users with High Score",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY",
+    "description": "For all products priced under `100`, return `product_id`, `price`, `FLOOR(price)::INT AS floor_price`, and `CEIL(price)::INT AS ceil_price`, ordered by `product_id` ascending.",
+    "schemaSql": "CREATE TABLE products (\n    product_id INT PRIMARY KEY,\n    sku VARCHAR(30) NOT NULL,\n    product_name VARCHAR(100) NOT NULL,\n    category VARCHAR(50),\n    price NUMERIC(10,2),\n    discount_pct NUMERIC(5,2),\n    stock_qty INT,\n    launch_date DATE\n);",
+    "schemaDisplay": "products(product_id INT, sku VARCHAR, product_name VARCHAR, category VARCHAR, price NUMERIC, discount_pct NUMERIC, stock_qty INT, launch_date DATE)",
+    "starterSql": "SELECT product_id, price\nFROM products",
+    "referenceSql": "SELECT product_id, price,\n       FLOOR(price)::INT AS floor_price,\n       CEIL(price)::INT AS ceil_price\nFROM products\nWHERE price < 100\nORDER BY product_id ASC;",
+    "editorial": "`FLOOR()` rounds down to the nearest integer; `CEIL()` rounds up.",
+    "hints": [
+      "Filter `price < 100`.",
+      "Use `FLOOR(price)::INT` and `CEIL(price)::INT`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Numeric Functions"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO products VALUES\n(1, 'EL-101', 'Pro Laptop 15', 'Electronics', 1200.00, 10.0, 15, '2023-05-10'),\n(2, 'EL-102', 'USB-C Hub', 'Electronics', 45.00, NULL, 120, '2024-01-18'),\n(3, 'BK-201', 'Designing Data Systems', 'Books', 55.00, 5.0, 0, '2022-09-01'),\n(4, 'EL-103', 'Mechanical Keyboard', 'Electronics', 150.00, 0.0, 42, '2024-03-11'),\n(5, 'HM-301', 'Desk Lamp LED', 'Home', 38.50, 15.0, 8, '2023-11-22'),\n(6, 'BK-202', 'SQL Mastery Guide', 'Books', 40.00, NULL, 25, '2024-03-29'),\n(7, 'UN-401', 'Mystery Cable', NULL, 12.00, NULL, 5, '2024-04-05'),\n(8, 'EL-104', 'Noise Cancelling Headphones', 'Electronics', 320.00, 20.0, 0, '2023-08-14');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "price",
+          "floor_price",
+          "ceil_price"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "45.00",
+            "45",
+            "45"
+          ],
+          [
+            "3",
+            "55.00",
+            "55",
+            "55"
+          ],
+          [
+            "5",
+            "38.50",
+            "38",
+            "39"
+          ],
+          [
+            "6",
+            "40.00",
+            "40",
+            "40"
+          ],
+          [
+            "7",
+            "12.00",
+            "12",
+            "12"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO products VALUES\n(11, 'EL-201', '4K Monitor', 'Electronics', 450.00, 12.5, 10, '2024-03-01'),\n(12, 'BK-301', 'Java Concurrency', 'Books', 60.00, 0.0, 30, '2023-03-15'),\n(13, 'HM-401', 'Ergonomic Chair', 'Home', 350.00, NULL, 0, '2024-02-20'),\n(14, 'UN-501', 'Adapter Kit', NULL, 25.00, 10.0, 50, '2024-03-31');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "product_id",
+          "price",
+          "floor_price",
+          "ceil_price"
+        ],
+        "expectedRows": [
+          [
+            "12",
+            "60.00",
+            "60",
+            "60"
+          ],
+          [
+            "14",
+            "25.00",
+            "25",
+            "25"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb18",
+    "title": "Ceiling and Floor Price Rounding",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Return a single summary row from `transactions` with `success_cnt`, `failed_cnt`, `pending_cnt`, and `success_amount` (`COALESCE(SUM(amount) FILTER (WHERE status = 'SUCCESS'), 0)`).",
+    "schemaSql": "CREATE TABLE transactions (\n    txn_id INT PRIMARY KEY,\n    user_id INT NOT NULL,\n    amount NUMERIC(10,2),\n    status VARCHAR(20),\n    created_at TIMESTAMP,\n    completed_at TIMESTAMP\n);",
+    "schemaDisplay": "transactions(txn_id INT, user_id INT, amount NUMERIC, status VARCHAR, created_at TIMESTAMP, completed_at TIMESTAMP)",
+    "starterSql": "SELECT COUNT(*) FILTER (WHERE status = 'SUCCESS') AS success_cnt\nFROM transactions",
+    "referenceSql": "SELECT COUNT(*) FILTER (WHERE status = 'SUCCESS') AS success_cnt,\n       COUNT(*) FILTER (WHERE status = 'FAILED') AS failed_cnt,\n       COUNT(*) FILTER (WHERE status = 'PENDING') AS pending_cnt,\n       COALESCE(SUM(amount) FILTER (WHERE status = 'SUCCESS'), 0) AS success_amount\nFROM transactions;",
+    "editorial": "Conditional aggregation lets you compute multiple status metrics in a single table scan.",
+    "hints": [
+      "Use `COUNT(*) FILTER (WHERE status = '...')` or `SUM(CASE WHEN status = '...' THEN 1 ELSE 0 END)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Conditional Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(101, 1, 1500.00, 'SUCCESS', '2024-03-05 10:00:00', '2024-03-05 10:02:30'),\n(102, 1, 500.00, 'FAILED', '2024-03-06 11:15:00', '2024-03-06 11:15:45'),\n(103, 2, 2400.00, 'SUCCESS', '2024-03-18 14:20:00', '2024-03-18 14:35:00'),\n(104, 3, 800.00, 'PENDING', '2024-03-22 09:00:00', NULL),\n(105, 2, 1200.00, 'SUCCESS', '2024-04-02 16:40:00', '2024-04-02 16:45:00'),\n(106, 4, NULL, 'FAILED', '2024-04-10 18:00:00', '2024-04-10 18:01:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "success_cnt",
+          "failed_cnt",
+          "pending_cnt",
+          "success_amount"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "2",
+            "1",
+            "5100.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO transactions VALUES\n(201, 10, 999.50, 'SUCCESS', '2024-03-01 00:10:00', '2024-03-01 00:14:00'),\n(202, 10, 450.00, 'SUCCESS', '2024-03-31 23:50:00', '2024-04-01 00:05:00'),\n(203, 11, 300.00, 'FAILED', '2024-03-15 12:00:00', '2024-03-15 12:00:30'),\n(204, 12, 750.00, 'SUCCESS', '2024-05-10 08:30:00', '2024-05-10 08:32:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "success_cnt",
+          "failed_cnt",
+          "pending_cnt",
+          "success_amount"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "1",
+            "0",
+            "2199.50"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb19",
+    "title": "Transaction Status Breakdown (Pivoted Counts)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "Chapter 1 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "List `emp_id`, `full_name`, and `bonus` for all employees, ordered by `bonus` descending with `NULL` bonuses appearing **last**, breaking ties by `emp_id` ascending.",
+    "schemaSql": "CREATE TABLE employees (\n    emp_id INT PRIMARY KEY,\n    full_name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    role VARCHAR(50),\n    salary NUMERIC(10,2),\n    bonus NUMERIC(10,2),\n    email VARCHAR(120),\n    hire_date DATE,\n    manager_id INT,\n    is_active BOOLEAN DEFAULT TRUE\n);",
+    "schemaDisplay": "employees(emp_id INT, full_name VARCHAR, department VARCHAR, role VARCHAR, salary NUMERIC, bonus NUMERIC, email VARCHAR, hire_date DATE, manager_id INT, is_active BOOLEAN)",
+    "starterSql": "SELECT emp_id, full_name, bonus\nFROM employees",
+    "referenceSql": "SELECT emp_id, full_name, bonus\nFROM employees\nORDER BY bonus DESC NULLS LAST, emp_id ASC;",
+    "editorial": "In PostgreSQL, `ORDER BY col DESC` puts `NULLS FIRST` by default! Always specify `NULLS LAST` when ranking descending columns that can be NULL.",
+    "hints": [
+      "PostgreSQL puts NULLs first on `DESC` sorts by default!",
+      "Use `ORDER BY bonus DESC NULLS LAST, emp_id ASC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "NULLS LAST",
+      "ORDER BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO employees VALUES\n(1, 'Aarav Sharma', 'Engineering', 'SDE-2', 95000, 10000, 'aarav@corp.com', '2022-03-15', NULL, TRUE),\n(2, 'Diya Patel', 'Engineering', 'SDE-1', 72000, NULL, 'diya@corp.com', '2023-07-01', 1, TRUE),\n(3, 'Rohan Verma', 'Product', 'PM', 88000, 8000, NULL, '2023-01-20', 1, TRUE),\n(4, 'Sneha Iyer', 'Engineering', 'SDE-2', 110000, 15000, 'sneha@corp.com', '2021-11-10', 1, TRUE),\n(5, 'Kabir Rao', 'Sales', 'AE', 55000, 5000, 'kabir@sales.org', '2024-02-12', 3, TRUE),\n(6, 'Meera Nair', 'HR', 'Recruiter', 62000, NULL, NULL, '2023-09-05', 3, FALSE),\n(7, 'Vikram Joshi', 'Engineering', 'SDE-1', 68000, 0, 'vikram@corp.com', '2024-05-18', 4, TRUE),\n(8, 'Ananya Das', NULL, 'Intern', 35000, NULL, 'ananya@corp.com', '2024-06-01', 4, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "bonus"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Sneha Iyer",
+            "15000.00"
+          ],
+          [
+            "1",
+            "Aarav Sharma",
+            "10000.00"
+          ],
+          [
+            "3",
+            "Rohan Verma",
+            "8000.00"
+          ],
+          [
+            "5",
+            "Kabir Rao",
+            "5000.00"
+          ],
+          [
+            "7",
+            "Vikram Joshi",
+            "0.00"
+          ],
+          [
+            "2",
+            "Diya Patel",
+            "NULL"
+          ],
+          [
+            "6",
+            "Meera Nair",
+            "NULL"
+          ],
+          [
+            "8",
+            "Ananya Das",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO employees VALUES\n(10, 'Priya Menon', 'Engineering', 'SDE-3', 135000, 20000, 'priya@corp.com', '2020-04-10', NULL, TRUE),\n(11, 'Arjun Reddy', 'Engineering', 'SDE-1', 75000, NULL, NULL, '2023-03-12', 10, TRUE),\n(12, 'Neha Gupta', 'Sales', 'AE', 60000, 6000, 'neha@corp.com', '2023-12-25', 10, FALSE),\n(13, 'Siddharth Roy', 'Product', 'APM', 82000, 0, 'sid@external.io', '2024-01-15', 10, TRUE),\n(14, 'Kavya Kulkarni', NULL, 'Contractor', 90000, NULL, NULL, '2022-08-19', 10, TRUE);\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "emp_id",
+          "full_name",
+          "bonus"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Priya Menon",
+            "20000.00"
+          ],
+          [
+            "12",
+            "Neha Gupta",
+            "6000.00"
+          ],
+          [
+            "13",
+            "Siddharth Roy",
+            "0.00"
+          ],
+          [
+            "11",
+            "Arjun Reddy",
+            "NULL"
+          ],
+          [
+            "14",
+            "Kavya Kulkarni",
+            "NULL"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch1-qb20",
+    "title": "Order Rows with NULLs Last",
+    "orderIndex": 0
+  }
+]

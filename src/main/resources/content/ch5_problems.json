@@ -1,0 +1,3711 @@
+[
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Section 5.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Instead of the non-SARGable `WHERE EXTRACT(YEAR FROM created_at) = 2024 AND EXTRACT(MONTH FROM created_at) = 3`, write a **SARGable** query fetching all March 2024 orders (`order_id`, `customer_id`, `amount`, `created_at`), ordered by `created_at` ascending, `order_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, customer_id, amount, created_at\nFROM orders\n-- Write SARGable range predicate on created_at",
+    "referenceSql": "SELECT order_id, customer_id, amount, created_at\nFROM orders\nWHERE created_at >= TIMESTAMP '2024-03-01 00:00:00'\n  AND created_at < TIMESTAMP '2024-04-01 00:00:00'\nORDER BY created_at ASC, order_id ASC;",
+    "editorial": "Wrapping `created_at` inside `EXTRACT()` or `DATE_TRUNC()` prevents PostgreSQL from using a B-Tree index on `created_at`. Always leave the indexed column bare on the left!",
+    "hints": [
+      "Keep `created_at` unwrapped: `created_at >= '2024-03-01' AND created_at < '2024-04-01'`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Oracle"
+    ],
+    "topicTags": [
+      "SARGability",
+      "B-Tree Index"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "1",
+            "250.00",
+            "2024-03-01 09:00:00"
+          ],
+          [
+            "102",
+            "1",
+            "400.00",
+            "2024-03-05 12:30:00"
+          ],
+          [
+            "104",
+            "2",
+            "800.00",
+            "2024-03-05 12:30:00"
+          ],
+          [
+            "103",
+            "1",
+            "150.00",
+            "2024-03-06 10:00:00"
+          ],
+          [
+            "105",
+            "2",
+            "120.00",
+            "2024-03-10 15:00:00"
+          ],
+          [
+            "106",
+            "1",
+            "600.00",
+            "2024-03-12 18:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "1",
+            "100.00",
+            "2024-03-02 10:00:00"
+          ],
+          [
+            "202",
+            "1",
+            "200.00",
+            "2024-03-15 10:00:00"
+          ],
+          [
+            "203",
+            "2",
+            "350.00",
+            "2024-03-15 10:00:00"
+          ],
+          [
+            "204",
+            "1",
+            "50.00",
+            "2024-03-20 14:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p01",
+    "title": "Rewrite Non-SARGable Date Function Into Index Range Scan",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Section 5.1 Problems",
+    "difficulty": "EASY",
+    "description": "Instead of `WHERE score * 2 >= 1800`, rewrite the filter into a SARGable predicate (`score >= 900`) to find qualifying players in `leaderboard`. Return `player_id`, `region`, and `score`, ordered by `score` descending, `player_id` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT player_id, region, score FROM leaderboard",
+    "referenceSql": "SELECT player_id, region, score\nFROM leaderboard\nWHERE score >= 900\nORDER BY score DESC, player_id ASC;",
+    "editorial": "Move algebra to the constant side (`score >= 1800 / 2`) so the planner can use an index on `score`.",
+    "hints": [
+      "Keep `score` unwrapped on the left side of the comparison."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "SARGability"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "7",
+            "US",
+            "990"
+          ],
+          [
+            "1",
+            "APAC",
+            "950"
+          ],
+          [
+            "3",
+            "APAC",
+            "950"
+          ],
+          [
+            "5",
+            "EU",
+            "910"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "13",
+            "US",
+            "900"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p02",
+    "title": "Rewrite Arithmetic on Indexed Column (Keep Column Bare)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Section 5.1 Problems",
+    "difficulty": "EASY",
+    "description": "Find all active (`is_deleted = FALSE`) posts whose `title` starts with `'Intro'` or `'EXPLAIN'` using prefix `LIKE` patterns. Return `post_id`, `title`, and `likes`, ordered by `post_id` ascending.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT post_id, title, likes FROM posts",
+    "referenceSql": "SELECT post_id, title, likes\nFROM posts\nWHERE is_deleted = FALSE\n  AND (title LIKE 'Intro%' OR title LIKE 'EXPLAIN%')\nORDER BY post_id ASC;",
+    "editorial": "Prefix `LIKE 'abc%'` can use a B-Tree (`text_pattern_ops`) index; leading wildcards `'%abc%'` force a full sequential scan unless using a trigram GIN index.",
+    "hints": [
+      "Use `is_deleted = FALSE` and prefix `LIKE` without a leading `%`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "SARGability",
+      "LIKE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "likes"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Intro to SQL",
+            "120"
+          ],
+          [
+            "5",
+            "EXPLAIN ANALYZE",
+            "450"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "likes"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p03",
+    "title": "SARGable Prefix Search Without Leading Wildcard",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Section 5.1 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Rewrite `WHERE COALESCE(status, 'NONE') = 'PAID'` cleanly into `WHERE status = 'PAID'` for `customer_id = 1`. Return `order_id`, `amount`, and `created_at`, ordered by `created_at` descending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, amount, created_at FROM orders",
+    "referenceSql": "SELECT order_id, amount, created_at\nFROM orders\nWHERE customer_id = 1 AND status = 'PAID'\nORDER BY created_at DESC;",
+    "editorial": "Because `customer_id = 1` AND `status = 'PAID'` match the leading columns of `idx_orders_cust_status_created (customer_id, status, created_at DESC)`, PostgreSQL fetches the rows already sorted!",
+    "hints": [
+      "Filter `customer_id = 1 AND status = 'PAID'` and `ORDER BY created_at DESC`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Composite Index",
+      "SARGability"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "106",
+            "600.00",
+            "2024-03-12 18:00:00"
+          ],
+          [
+            "102",
+            "400.00",
+            "2024-03-05 12:30:00"
+          ],
+          [
+            "101",
+            "250.00",
+            "2024-03-01 09:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "200.00",
+            "2024-03-15 10:00:00"
+          ],
+          [
+            "201",
+            "100.00",
+            "2024-03-02 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p04",
+    "title": "Avoid COALESCE() on Indexed Column in WHERE",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Section 5.1 Problems",
+    "difficulty": "EASY",
+    "description": "Leverage the composite index `(customer_id, status, created_at DESC)` to fetch the 3 most recent `'PAID'` orders for `customer_id = 1`. Return `order_id`, `amount`, and `created_at`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, amount, created_at FROM orders",
+    "referenceSql": "SELECT order_id, amount, created_at\nFROM orders\nWHERE customer_id = 1 AND status = 'PAID'\nORDER BY created_at DESC\nLIMIT 3;",
+    "editorial": "Equality columns first (`customer_id`, `status`) + sort column last (`created_at DESC`) lets PostgreSQL stop immediately after reading 3 index entries (zero sort!).",
+    "hints": [
+      "Match equality predicates on `customer_id` and `status`, then `ORDER BY created_at DESC LIMIT 3`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Cisco"
+    ],
+    "topicTags": [
+      "Composite Index",
+      "Top-K Index Scan"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "106",
+            "600.00",
+            "2024-03-12 18:00:00"
+          ],
+          [
+            "102",
+            "400.00",
+            "2024-03-05 12:30:00"
+          ],
+          [
+            "101",
+            "250.00",
+            "2024-03-01 09:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "200.00",
+            "2024-03-15 10:00:00"
+          ],
+          [
+            "201",
+            "100.00",
+            "2024-03-02 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p05",
+    "title": "SARGable Top-3 Recent Paid Orders for a Customer",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Section 5.2 Problems",
+    "difficulty": "EASY",
+    "description": "Query the active posts feed aligning directly with partial index `idx_posts_active_feed (created_at DESC, post_id DESC) WHERE is_deleted = FALSE`: return the top 3 active posts (`post_id`, `title`, `created_at`).",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT post_id, title, created_at FROM posts",
+    "referenceSql": "SELECT post_id, title, created_at\nFROM posts\nWHERE is_deleted = FALSE\nORDER BY created_at DESC, post_id DESC\nLIMIT 3;",
+    "editorial": "PostgreSQL ONLY uses a partial index if your `WHERE` clause explicitly implies the index's `WHERE` predicate (`is_deleted = FALSE`)!",
+    "hints": [
+      "Always include `WHERE is_deleted = FALSE` so the planner matches the partial index."
+    ],
+    "companyTags": [
+      "Meta",
+      "Nutanix"
+    ],
+    "topicTags": [
+      "Partial Index"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "6",
+            "Partial Indexes",
+            "2024-03-05 10:00:00"
+          ],
+          [
+            "5",
+            "EXPLAIN ANALYZE",
+            "2024-03-04 10:00:00"
+          ],
+          [
+            "4",
+            "Keyset Pagination",
+            "2024-03-04 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "14",
+            "Post E",
+            "2024-04-04 08:00:00"
+          ],
+          [
+            "13",
+            "Post D",
+            "2024-04-03 08:00:00"
+          ],
+          [
+            "12",
+            "Post C",
+            "2024-04-03 08:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p06",
+    "title": "Partial-Index-Aligned Active Feed Query",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Section 5.2 Problems",
+    "difficulty": "EASY",
+    "description": "Fetch the top 3 players in region `'APAC'` aligned with `idx_lb_region_score (region, score DESC, player_id ASC)`. Return `player_id`, `region`, and `score`.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT player_id, region, score FROM leaderboard",
+    "referenceSql": "SELECT player_id, region, score\nFROM leaderboard\nWHERE region = 'APAC'\nORDER BY score DESC, player_id ASC\nLIMIT 3;",
+    "editorial": "Exact match on `region` + exact sort order `score DESC, player_id ASC` enables an Index-Only Scan (all 3 selected columns are inside the index!).",
+    "hints": [
+      "Notice `player_id`, `region`, and `score` are all in `idx_lb_region_score` — index-only scan!"
+    ],
+    "companyTags": [
+      "Amazon",
+      "Adobe"
+    ],
+    "topicTags": [
+      "Index-Only Scan",
+      "Leaderboard"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "APAC",
+            "950"
+          ],
+          [
+            "3",
+            "APAC",
+            "950"
+          ],
+          [
+            "2",
+            "APAC",
+            "880"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "APAC",
+            "800"
+          ],
+          [
+            "12",
+            "APAC",
+            "750"
+          ],
+          [
+            "10",
+            "APAC",
+            "600"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p07",
+    "title": "Regional Leaderboard Top-3 Using Composite Index Order",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Section 5.2 Problems",
+    "difficulty": "EASY",
+    "description": "Count `'PAID'` orders for `customer_id = 1` using only columns covered by `idx_orders_cust_status_created`. Return a single column `paid_count`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT COUNT(*) AS paid_count FROM orders",
+    "referenceSql": "SELECT COUNT(*) AS paid_count\nFROM orders\nWHERE customer_id = 1 AND status = 'PAID';",
+    "editorial": "Because `customer_id` and `status` are leading columns in the composite index, PostgreSQL can count matching index entries via an Index-Only Scan (once visibility map bits are set).",
+    "hints": [
+      "Filter `customer_id = 1 AND status = 'PAID'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Covering Index"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "paid_count"
+        ],
+        "expectedRows": [
+          [
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "paid_count"
+        ],
+        "expectedRows": [
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p08",
+    "title": "Index-Only Count of Paid Orders for a Customer",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Section 5.2 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Find all players in `'APAC'` with `score >= 800`, returning `player_id`, `score`, ordered by `score` descending, `player_id` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT player_id, score FROM leaderboard",
+    "referenceSql": "SELECT player_id, score\nFROM leaderboard\nWHERE region = 'APAC' AND score >= 800\nORDER BY score DESC, player_id ASC;",
+    "editorial": "Equality-Range-Sort (ERS) rule: `region = 'APAC'` (equality) narrows to one slice, `score >= 800` (range) scans that slice in sorted order!",
+    "hints": [
+      "Follow the Equality-before-Range rule: `region = 'APAC' AND score >= 800`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Composite Index",
+      "ERS Rule"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "950"
+          ],
+          [
+            "3",
+            "950"
+          ],
+          [
+            "2",
+            "880"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "800"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p09",
+    "title": "High-Score Filter Within a Region (Equality Before Range)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Section 5.2 Problems",
+    "difficulty": "EASY",
+    "description": "Return `post_id`, `author_id`, `title`, and `likes` for all active (`is_deleted = FALSE`) posts having `likes >= 150`, ordered by `likes` descending, `post_id` ascending.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT post_id, author_id, title, likes FROM posts",
+    "referenceSql": "SELECT post_id, author_id, title, likes\nFROM posts\nWHERE is_deleted = FALSE AND likes >= 150\nORDER BY likes DESC, post_id ASC;",
+    "editorial": "Filtering `is_deleted = FALSE` keeps soft-deleted records out of user-facing queries and aligns with partial indexes.",
+    "hints": [
+      "Filter `is_deleted = FALSE AND likes >= 150`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Soft Delete",
+      "Partial Index"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "author_id",
+          "title",
+          "likes"
+        ],
+        "expectedRows": [
+          [
+            "5",
+            "11",
+            "EXPLAIN ANALYZE",
+            "450"
+          ],
+          [
+            "2",
+            "11",
+            "B-Tree Internals",
+            "340"
+          ],
+          [
+            "4",
+            "12",
+            "Keyset Pagination",
+            "210"
+          ],
+          [
+            "6",
+            "13",
+            "Partial Indexes",
+            "180"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "author_id",
+          "title",
+          "likes"
+        ],
+        "expectedRows": [
+          [
+            "14",
+            "2",
+            "Post E",
+            "300"
+          ],
+          [
+            "13",
+            "3",
+            "Post D",
+            "150"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p10",
+    "title": "Active Posts With High Engagement",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Section 5.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "To keep hash/merge joins lean in production, pre-aggregate active post counts and total likes per `author_id` in a CTE, and return authors with `total_likes >= 150` (`author_id`, `active_posts`, `total_likes`), ordered by `total_likes` descending, `author_id` ascending.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "WITH author_stats AS (\n    SELECT author_id, COUNT(*) AS active_posts, SUM(likes) AS total_likes\n    FROM posts WHERE is_deleted = FALSE GROUP BY author_id\n)\nSELECT * FROM author_stats",
+    "referenceSql": "WITH author_stats AS (\n    SELECT author_id, COUNT(*) AS active_posts, SUM(likes) AS total_likes\n    FROM posts\n    WHERE is_deleted = FALSE\n    GROUP BY author_id\n)\nSELECT author_id, active_posts, total_likes\nFROM author_stats\nWHERE total_likes >= 150\nORDER BY total_likes DESC, author_id ASC;",
+    "editorial": "Shrinking rows via early `WHERE` + `GROUP BY` before downstream joins prevents hash-table spills to disk (`Batches > 1`).",
+    "hints": [
+      "Filter `is_deleted = FALSE` before grouping by `author_id`."
+    ],
+    "companyTags": [
+      "Myntra",
+      "BNY"
+    ],
+    "topicTags": [
+      "Query Optimization"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "author_id",
+          "active_posts",
+          "total_likes"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "2",
+            "790"
+          ],
+          [
+            "12",
+            "1",
+            "210"
+          ],
+          [
+            "13",
+            "1",
+            "180"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "author_id",
+          "active_posts",
+          "total_likes"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "1",
+            "300"
+          ],
+          [
+            "1",
+            "2",
+            "170"
+          ],
+          [
+            "3",
+            "1",
+            "150"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p11",
+    "title": "Pre-Aggregate Before Joining (Reduce Join Row Volume)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Section 5.3 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Find all `customer_id` values who have placed at least one `'PAID'` order of `amount >= 400` using a clean `DISTINCT` / `EXISTS` pattern, ordered by `customer_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT DISTINCT customer_id FROM orders",
+    "referenceSql": "SELECT DISTINCT customer_id\nFROM orders\nWHERE status = 'PAID' AND amount >= 400\nORDER BY customer_id ASC;",
+    "editorial": "Eliminating unnecessary correlated subqueries allows PostgreSQL to execute a fast HashAggregate or Index Scan.",
+    "hints": [
+      "Filter `status = 'PAID' AND amount >= 400` and select `DISTINCT customer_id`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Semi-Join",
+      "Query Rewrite"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id"
+        ],
+        "expectedRows": [
+          [
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p12",
+    "title": "Replace Correlated Subquery With Semi-Join / EXISTS",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Section 5.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Return each `region`, `player_count`, and `max_score` from `leaderboard`, ordered by `max_score` descending, `region` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT region FROM leaderboard",
+    "referenceSql": "SELECT region, COUNT(*) AS player_count, MAX(score) AS max_score\nFROM leaderboard\nGROUP BY region\nORDER BY max_score DESC, region ASC;",
+    "editorial": "Aggregation at the exact target grain (`region`) produces clean single-pass HashAggregate plans.",
+    "hints": [
+      "Group by `region`, compute `COUNT(*)` and `MAX(score)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "HashAggregate"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "region",
+          "player_count",
+          "max_score"
+        ],
+        "expectedRows": [
+          [
+            "US",
+            "1",
+            "990"
+          ],
+          [
+            "APAC",
+            "4",
+            "950"
+          ],
+          [
+            "EU",
+            "2",
+            "910"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "region",
+          "player_count",
+          "max_score"
+        ],
+        "expectedRows": [
+          [
+            "US",
+            "1",
+            "900"
+          ],
+          [
+            "APAC",
+            "3",
+            "800"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p13",
+    "title": "Avoid SELECT DISTINCT Masking a Broken Join",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Section 5.3 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Combine `'PAID'` orders with `amount >= 600` (labeled `'HIGH_VALUE'`) and `'PENDING'` orders (labeled `'NEEDS_ACTION'`) using `UNION ALL` (since `'PAID'` and `'PENDING'` are mutually exclusive — avoiding a needless sort/dedup pass!). Return `order_id`, `status`, `amount`, and `bucket`, ordered by `order_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, status, amount, 'HIGH_VALUE' AS bucket FROM orders WHERE status = 'PAID' AND amount >= 600",
+    "referenceSql": "SELECT order_id, status, amount, 'HIGH_VALUE' AS bucket\nFROM orders\nWHERE status = 'PAID' AND amount >= 600\nUNION ALL\nSELECT order_id, status, amount, 'NEEDS_ACTION' AS bucket\nFROM orders\nWHERE status = 'PENDING'\nORDER BY order_id ASC;",
+    "editorial": "Using `UNION` instead of `UNION ALL` forces PostgreSQL to add an extra `HashAggregate` or `Unique + Sort` node even when branches cannot overlap!",
+    "hints": [
+      "Use `UNION ALL` because `'PAID'` and `'PENDING'` rows are strictly disjoint."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Oracle"
+    ],
+    "topicTags": [
+      "UNION ALL Optimization"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "status",
+          "amount",
+          "bucket"
+        ],
+        "expectedRows": [
+          [
+            "104",
+            "PAID",
+            "800.00",
+            "HIGH_VALUE"
+          ],
+          [
+            "105",
+            "PENDING",
+            "120.00",
+            "NEEDS_ACTION"
+          ],
+          [
+            "106",
+            "PAID",
+            "600.00",
+            "HIGH_VALUE"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "status",
+          "amount",
+          "bucket"
+        ],
+        "expectedRows": [
+          [
+            "204",
+            "PENDING",
+            "50.00",
+            "NEEDS_ACTION"
+          ],
+          [
+            "205",
+            "PAID",
+            "900.00",
+            "HIGH_VALUE"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p14",
+    "title": "Prefer UNION ALL Over UNION When Sets Are Disjoint",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Section 5.3 Problems",
+    "difficulty": "EASY",
+    "description": "Instead of `SELECT *` (which forces wide heap reads and bigger sort buffers), project only `customer_id`, `paid_orders`, and `paid_total` (`SUM(amount)`) for `'PAID'` orders, ordered by `paid_total` descending, `customer_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT customer_id FROM orders",
+    "referenceSql": "SELECT customer_id, COUNT(*) AS paid_orders, SUM(amount) AS paid_total\nFROM orders\nWHERE status = 'PAID'\nGROUP BY customer_id\nORDER BY paid_total DESC, customer_id ASC;",
+    "editorial": "Narrow column projections shrink `work_mem` sort/hash footprints and enable index-only scans.",
+    "hints": [
+      "Filter `status = 'PAID'`, group by `customer_id`, project `paid_orders` and `paid_total`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Projection",
+      "work_mem"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "paid_orders",
+          "paid_total"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "2",
+            "1300.00"
+          ],
+          [
+            "1",
+            "3",
+            "1250.00"
+          ],
+          [
+            "3",
+            "1",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "paid_orders",
+          "paid_total"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "1",
+            "900.00"
+          ],
+          [
+            "2",
+            "1",
+            "350.00"
+          ],
+          [
+            "1",
+            "2",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p15",
+    "title": "Narrow Projection for Customer Summary",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Section 5.4 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Instead of slow `OFFSET`, fetch the next page of **3** orders sorted by `(created_at DESC, order_id DESC)` strictly **after** the cursor `(TIMESTAMP '2024-03-10 15:00:00', 105)` using a PostgreSQL row-value tuple comparison `(created_at, order_id) < (...)`. Return `order_id`, `customer_id`, `amount`, and `created_at`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, customer_id, amount, created_at\nFROM orders\nWHERE (created_at, order_id) < (TIMESTAMP '2024-03-10 15:00:00', 105)",
+    "referenceSql": "SELECT order_id, customer_id, amount, created_at\nFROM orders\nWHERE (created_at, order_id) < (TIMESTAMP '2024-03-10 15:00:00', 105)\nORDER BY created_at DESC, order_id DESC\nLIMIT 3;",
+    "editorial": "PostgreSQL row-value tuple comparison `(created_at, order_id) < (cursor_ts, cursor_id)` seeks straight into `idx_orders_created_id` in O(log N) regardless of page depth AND handles identical timestamps safely!",
+    "hints": [
+      "Use `(created_at, order_id) < (TIMESTAMP '2024-03-10 15:00:00', 105)`.",
+      "Sort `ORDER BY created_at DESC, order_id DESC LIMIT 3`."
+    ],
+    "companyTags": [
+      "Google",
+      "Uber",
+      "Meta"
+    ],
+    "topicTags": [
+      "Keyset Pagination",
+      "Tuple Comparison"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "103",
+            "1",
+            "150.00",
+            "2024-03-06 10:00:00"
+          ],
+          [
+            "104",
+            "2",
+            "800.00",
+            "2024-03-05 12:30:00"
+          ],
+          [
+            "102",
+            "1",
+            "400.00",
+            "2024-03-05 12:30:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "1",
+            "100.00",
+            "2024-03-02 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p16",
+    "title": "Keyset Pagination Using PostgreSQL Tuple Comparison (Orders Feed)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Section 5.4 Problems",
+    "difficulty": "MEDIUM",
+    "description": "Fetch the next **2** active (`is_deleted = FALSE`) posts ordered by `(created_at DESC, post_id DESC)` strictly after cursor `(TIMESTAMP '2024-03-04 10:00:00', 5)`. Notice post 4 shares the exact same timestamp `'2024-03-04 10:00:00'` with smaller `post_id = 4` — it MUST be returned! Return `post_id`, `title`, and `created_at`.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT post_id, title, created_at FROM posts",
+    "referenceSql": "SELECT post_id, title, created_at\nFROM posts\nWHERE is_deleted = FALSE\n  AND (created_at, post_id) < (TIMESTAMP '2024-03-04 10:00:00', 5)\nORDER BY created_at DESC, post_id DESC\nLIMIT 2;",
+    "editorial": "Without a unique tie-breaker (`post_id`), `created_at < '2024-03-04 10:00:00'` would permanently skip post 4! Tuple comparison `(created_at, post_id) < (...)` handles ties cleanly.",
+    "hints": [
+      "Include `is_deleted = FALSE` and `(created_at, post_id) < (TIMESTAMP '2024-03-04 10:00:00', 5)`."
+    ],
+    "companyTags": [
+      "Meta",
+      "Atlassian"
+    ],
+    "topicTags": [
+      "Keyset Pagination",
+      "Tie-Breaker"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "Keyset Pagination",
+            "2024-03-04 10:00:00"
+          ],
+          [
+            "2",
+            "B-Tree Internals",
+            "2024-03-02 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "created_at"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p17",
+    "title": "Keyset Pagination on Active Posts With Tie-Breaker",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Section 5.4 Problems",
+    "difficulty": "MEDIUM_HARD",
+    "description": "The APAC leaderboard sorts by `score DESC, player_id ASC` (mixed directions!). Fetch the next **2** `'APAC'` players strictly after cursor `(score = 950, player_id = 1)`. Note: simple tuple `<` does NOT work when directions are mixed (`DESC` vs `ASC`)! Return `player_id` and `score`.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT player_id, score FROM leaderboard\nWHERE region = 'APAC'\n-- handle score DESC, player_id ASC cursor (950, 1)",
+    "referenceSql": "SELECT player_id, score\nFROM leaderboard\nWHERE region = 'APAC'\n  AND (score < 950 OR (score = 950 AND player_id > 1))\nORDER BY score DESC, player_id ASC\nLIMIT 2;",
+    "editorial": "Critical SDE-2 nuance: tuple comparison `(a, b) < (x, y)` only works when both columns share the same direction! For `score DESC, player_id ASC`, expand to `score < 950 OR (score = 950 AND player_id > 1)`.",
+    "hints": [
+      "Do NOT use `(score, player_id) < (950, 1)` because `player_id` is ASC!",
+      "Write `(score < 950 OR (score = 950 AND player_id > 1))`."
+    ],
+    "companyTags": [
+      "Google",
+      "Razorpay"
+    ],
+    "topicTags": [
+      "Mixed-Direction Keyset"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "950"
+          ],
+          [
+            "2",
+            "880"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "800"
+          ],
+          [
+            "12",
+            "750"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p18",
+    "title": "Mixed-Direction Keyset Pagination (Leaderboard: score DESC, player_id ASC)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Section 5.4 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "To render a 'Load More' button without running an expensive `COUNT(*)`, fetch `page_size + 1` rows (`LIMIT 3` for a page size of 2) of `'PAID'` orders ordered by `order_id ASC`. Return `order_id` and `amount`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, amount FROM orders",
+    "referenceSql": "SELECT order_id, amount\nFROM orders\nWHERE status = 'PAID'\nORDER BY order_id ASC\nLIMIT 3;",
+    "editorial": "Spring Data `Slice` uses this exact `LIMIT (N + 1)` trick: if 3 rows come back, `hasNext = true` and you return the first 2 rows to the client — saving an entire table-scanning `COUNT(*)` query!",
+    "hints": [
+      "Filter `status = 'PAID'`, sort `ORDER BY order_id ASC`, and use `LIMIT 3`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Slice Pagination",
+      "LIMIT N+1"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "250.00"
+          ],
+          [
+            "102",
+            "400.00"
+          ],
+          [
+            "104",
+            "800.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "100.00"
+          ],
+          [
+            "202",
+            "200.00"
+          ],
+          [
+            "203",
+            "350.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p19",
+    "title": "Slice Pattern: Fetch Page Size + 1 to Detect hasNext Without COUNT(*)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Section 5.4 Problems",
+    "difficulty": "EASY",
+    "description": "Fetch the next **3** orders strictly after `order_id = 103` ordered by `order_id ASC`. Return `order_id`, `customer_id`, and `status`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, customer_id, status FROM orders",
+    "referenceSql": "SELECT order_id, customer_id, status\nFROM orders\nWHERE order_id > 103\nORDER BY order_id ASC\nLIMIT 3;",
+    "editorial": "The simplest keyset cursor when paginating sequentially by a unique primary key.",
+    "hints": [
+      "Use `WHERE order_id > 103 ORDER BY order_id ASC LIMIT 3`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Keyset Pagination"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "104",
+            "2",
+            "PAID"
+          ],
+          [
+            "105",
+            "2",
+            "PENDING"
+          ],
+          [
+            "106",
+            "1",
+            "PAID"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "1",
+            "PAID"
+          ],
+          [
+            "202",
+            "1",
+            "PAID"
+          ],
+          [
+            "203",
+            "2",
+            "PAID"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p20",
+    "title": "Ascending Keyset Pagination by Primary Key",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Section 5.5 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Assume `orders` is range-partitioned by `created_at` per month. Write a partition-pruning-friendly query summing `'PAID'` revenue ONLY for March 2024 (`>= '2024-03-01'` and `< '2024-04-01'`). Return `paid_orders` and `COALESCE(SUM(amount), 0) AS march_revenue`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT COUNT(*) AS paid_orders FROM orders",
+    "referenceSql": "SELECT COUNT(*) AS paid_orders, COALESCE(SUM(amount), 0) AS march_revenue\nFROM orders\nWHERE status = 'PAID'\n  AND created_at >= TIMESTAMP '2024-03-01 00:00:00'\n  AND created_at < TIMESTAMP '2024-04-01 00:00:00';",
+    "editorial": "Explicit bounds on the partition key `created_at` allow PostgreSQL to prune all non-March partitions at planning time!",
+    "hints": [
+      "Keep `created_at` unwrapped with `>= '2024-03-01'` and `< '2024-04-01'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Partition Pruning"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "paid_orders",
+          "march_revenue"
+        ],
+        "expectedRows": [
+          [
+            "4",
+            "2050.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "paid_orders",
+          "march_revenue"
+        ],
+        "expectedRows": [
+          [
+            "3",
+            "650.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p21",
+    "title": "Partition-Pruning-Friendly Monthly Order Rollup",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Section 5.5 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Write the rollup query that would back a daily revenue materialized view: group `'PAID'` orders by `created_at::DATE` as `order_day`, returning `order_day`, `order_count`, and `daily_revenue`, ordered by `order_day` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT created_at::DATE AS order_day FROM orders",
+    "referenceSql": "SELECT created_at::DATE AS order_day, COUNT(*) AS order_count, SUM(amount) AS daily_revenue\nFROM orders\nWHERE status = 'PAID'\nGROUP BY created_at::DATE\nORDER BY order_day ASC;",
+    "editorial": "Precomputing daily rollups into a materialized view (`CREATE UNIQUE INDEX` on `order_day` for `REFRESH MATERIALIZED VIEW CONCURRENTLY`) turns slow dashboard scans into millisecond lookups.",
+    "hints": [
+      "Filter `status = 'PAID'` and group by `created_at::DATE`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Materialized View"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_day",
+          "order_count",
+          "daily_revenue"
+        ],
+        "expectedRows": [
+          [
+            "2024-03-01",
+            "1",
+            "250.00"
+          ],
+          [
+            "2024-03-05",
+            "2",
+            "1200.00"
+          ],
+          [
+            "2024-03-12",
+            "1",
+            "600.00"
+          ],
+          [
+            "2024-04-02",
+            "1",
+            "300.00"
+          ],
+          [
+            "2024-04-15",
+            "1",
+            "500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_day",
+          "order_count",
+          "daily_revenue"
+        ],
+        "expectedRows": [
+          [
+            "2024-03-02",
+            "1",
+            "100.00"
+          ],
+          [
+            "2024-03-15",
+            "2",
+            "550.00"
+          ],
+          [
+            "2024-05-01",
+            "1",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p22",
+    "title": "Materialized View Candidate: Daily Revenue Summary",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Section 5.5 Problems",
+    "difficulty": "EASY",
+    "description": "Compute the summary table for a regional leaderboard dashboard: per `region`, return `region`, `players` (`COUNT(*)`), `top_score` (`MAX(score)`), and `avg_score` (`ROUND(AVG(score), 2)`), ordered by `region` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT region FROM leaderboard",
+    "referenceSql": "SELECT region, COUNT(*) AS players, MAX(score) AS top_score, ROUND(AVG(score), 2) AS avg_score\nFROM leaderboard\nGROUP BY region\nORDER BY region ASC;",
+    "editorial": "Ideal low-cardinality dashboard aggregation.",
+    "hints": [
+      "Group by `region` and compute `COUNT(*)`, `MAX(score)`, `ROUND(AVG(score), 2)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Aggregation",
+      "Materialized View"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "region",
+          "players",
+          "top_score",
+          "avg_score"
+        ],
+        "expectedRows": [
+          [
+            "APAC",
+            "4",
+            "950",
+            "875.00"
+          ],
+          [
+            "EU",
+            "2",
+            "910",
+            "875.00"
+          ],
+          [
+            "US",
+            "1",
+            "990",
+            "990.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "region",
+          "players",
+          "top_score",
+          "avg_score"
+        ],
+        "expectedRows": [
+          [
+            "APAC",
+            "3",
+            "800",
+            "716.67"
+          ],
+          [
+            "US",
+            "1",
+            "900",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p23",
+    "title": "Regional Leaderboard Materialized Summary",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Section 5.5 Problems",
+    "difficulty": "EASY",
+    "description": "Build an author metrics summary over active (`is_deleted = FALSE`) posts: return `author_id`, `post_count`, `total_likes`, and `max_likes`, ordered by `total_likes` descending, `author_id` ascending.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT author_id FROM posts",
+    "referenceSql": "SELECT author_id, COUNT(*) AS post_count, SUM(likes) AS total_likes, MAX(likes) AS max_likes\nFROM posts\nWHERE is_deleted = FALSE\nGROUP BY author_id\nORDER BY total_likes DESC, author_id ASC;",
+    "editorial": "Always apply `is_deleted = FALSE` before aggregating so deleted drafts never pollute materialized stats.",
+    "hints": [
+      "Filter `is_deleted = FALSE`, group by `author_id`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Rollup"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "author_id",
+          "post_count",
+          "total_likes",
+          "max_likes"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "2",
+            "790",
+            "450"
+          ],
+          [
+            "12",
+            "1",
+            "210",
+            "210"
+          ],
+          [
+            "13",
+            "1",
+            "180",
+            "180"
+          ],
+          [
+            "10",
+            "1",
+            "120",
+            "120"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "author_id",
+          "post_count",
+          "total_likes",
+          "max_likes"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "1",
+            "300",
+            "300"
+          ],
+          [
+            "1",
+            "2",
+            "170",
+            "120"
+          ],
+          [
+            "3",
+            "1",
+            "150",
+            "150"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p24",
+    "title": "Author Engagement Rollup (Active Posts Only)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Section 5.5 Problems",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Compute monthly `'PAID'` order counts and revenue for orders between `'2024-03-01'` (inclusive) and `'2024-05-01'` (exclusive). Return `month_key` (`TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM')`), `order_count`, and `revenue`, ordered by `month_key` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') AS month_key FROM orders",
+    "referenceSql": "SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') AS month_key,\n       COUNT(*) AS order_count,\n       SUM(amount) AS revenue\nFROM orders\nWHERE status = 'PAID'\n  AND created_at >= TIMESTAMP '2024-03-01 00:00:00'\n  AND created_at < TIMESTAMP '2024-05-01 00:00:00'\nGROUP BY DATE_TRUNC('month', created_at)\nORDER BY DATE_TRUNC('month', created_at) ASC;",
+    "editorial": "Notice we put the partition-pruning range predicate in `WHERE`, and only call `DATE_TRUNC` in `GROUP BY`/`SELECT`!",
+    "hints": [
+      "Keep `WHERE created_at >= '2024-03-01' AND created_at < '2024-05-01'` SARGable."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Partition Pruning",
+      "DATE_TRUNC"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "month_key",
+          "order_count",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "2024-03",
+            "4",
+            "2050.00"
+          ],
+          [
+            "2024-04",
+            "2",
+            "800.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "month_key",
+          "order_count",
+          "revenue"
+        ],
+        "expectedRows": [
+          [
+            "2024-03",
+            "3",
+            "650.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-p25",
+    "title": "Multi-Month Revenue Comparison With Partition Bounds",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Find all orders placed on `'2024-03-05'` using a SARGable timestamp range (`>= '2024-03-05 00:00:00'` and `< '2024-03-06 00:00:00'`). Return `order_id`, `customer_id`, and `amount`, ordered by `order_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, customer_id, amount FROM orders",
+    "referenceSql": "SELECT order_id, customer_id, amount\nFROM orders\nWHERE created_at >= TIMESTAMP '2024-03-05 00:00:00'\n  AND created_at < TIMESTAMP '2024-03-06 00:00:00'\nORDER BY order_id ASC;",
+    "editorial": "Never use `created_at::DATE = '2024-03-05'` on a `TIMESTAMP` index — use a half-open range!",
+    "hints": [
+      "Use `created_at >= '2024-03-05 00:00:00' AND created_at < '2024-03-06 00:00:00'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "SARGability"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "102",
+            "1",
+            "400.00"
+          ],
+          [
+            "104",
+            "2",
+            "800.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb01",
+    "title": "SARGable Single-Day Timestamp Lookup",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Fetch the first page (limit 3) of all orders ordered by `(created_at DESC, order_id DESC)`. Return `order_id`, `created_at`, and `amount`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, created_at, amount FROM orders",
+    "referenceSql": "SELECT order_id, created_at, amount\nFROM orders\nORDER BY created_at DESC, order_id DESC\nLIMIT 3;",
+    "editorial": "Page 1 needs no cursor; the last row's `(created_at, order_id)` becomes the cursor for page 2.",
+    "hints": [
+      "Sort `ORDER BY created_at DESC, order_id DESC LIMIT 3`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Keyset Pagination"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "created_at",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "108",
+            "2024-04-15 08:20:00",
+            "500.00"
+          ],
+          [
+            "107",
+            "2024-04-02 11:00:00",
+            "300.00"
+          ],
+          [
+            "106",
+            "2024-03-12 18:00:00",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "created_at",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "205",
+            "2024-05-01 09:00:00",
+            "900.00"
+          ],
+          [
+            "204",
+            "2024-03-20 14:00:00",
+            "50.00"
+          ],
+          [
+            "203",
+            "2024-03-15 10:00:00",
+            "350.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb02",
+    "title": "Keyset Page 1 of Global Orders Feed",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Fetch the next 2 `'PAID'` orders for `customer_id = 1` strictly before cursor `(TIMESTAMP '2024-03-12 18:00:00', 106)` ordered by `(created_at DESC, order_id DESC)`. Return `order_id`, `amount`, and `created_at`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, amount, created_at FROM orders",
+    "referenceSql": "SELECT order_id, amount, created_at\nFROM orders\nWHERE customer_id = 1 AND status = 'PAID'\n  AND (created_at, order_id) < (TIMESTAMP '2024-03-12 18:00:00', 106)\nORDER BY created_at DESC, order_id DESC\nLIMIT 2;",
+    "editorial": "Combines composite index equality (`customer_id`, `status`) with keyset cursor filtering.",
+    "hints": [
+      "Filter `customer_id = 1 AND status = 'PAID'` plus tuple `<` cursor."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Keyset Pagination"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "102",
+            "400.00",
+            "2024-03-05 12:30:00"
+          ],
+          [
+            "101",
+            "250.00",
+            "2024-03-01 09:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "100.00",
+            "2024-03-02 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb03",
+    "title": "Keyset Page 2 of Customer 1 Paid Orders",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `post_id`, `title`, and `likes` of the top 2 active (`is_deleted = FALSE`) posts ordered by `likes DESC, post_id ASC`.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT post_id, title, likes FROM posts",
+    "referenceSql": "SELECT post_id, title, likes\nFROM posts\nWHERE is_deleted = FALSE\nORDER BY likes DESC, post_id ASC\nLIMIT 2;",
+    "editorial": "Clean top-N active posts query.",
+    "hints": [
+      "Filter `is_deleted = FALSE`, sort `likes DESC, post_id ASC`, `LIMIT 2`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Partial Index"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "likes"
+        ],
+        "expectedRows": [
+          [
+            "5",
+            "EXPLAIN ANALYZE",
+            "450"
+          ],
+          [
+            "2",
+            "B-Tree Internals",
+            "340"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "likes"
+        ],
+        "expectedRows": [
+          [
+            "14",
+            "Post E",
+            "300"
+          ],
+          [
+            "13",
+            "Post D",
+            "150"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb04",
+    "title": "Top 2 Active Posts by Likes",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `is_deleted` and `post_count` from `posts`, ordered by `is_deleted` ascending.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT is_deleted, COUNT(*) AS post_count FROM posts",
+    "referenceSql": "SELECT is_deleted, COUNT(*) AS post_count\nFROM posts\nGROUP BY is_deleted\nORDER BY is_deleted ASC;",
+    "editorial": "Checking selectivity helps decide whether a partial index saves significant index size.",
+    "hints": [
+      "Group by `is_deleted`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Selectivity"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "is_deleted",
+          "post_count"
+        ],
+        "expectedRows": [
+          [
+            "f",
+            "5"
+          ],
+          [
+            "t",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "is_deleted",
+          "post_count"
+        ],
+        "expectedRows": [
+          [
+            "f",
+            "4"
+          ],
+          [
+            "t",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb05",
+    "title": "Count Active vs Deleted Posts (Partial Index Sizing Check)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Compute each order `status`'s row count (`cnt`) and percentage share (`pct = ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2)`), ordered by `cnt` descending, `status` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT status, COUNT(*) AS cnt FROM orders",
+    "referenceSql": "SELECT status, COUNT(*) AS cnt,\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct\nFROM orders\nGROUP BY status\nORDER BY cnt DESC, status ASC;",
+    "editorial": "Low-selectivity values (like `PAID` at 75% of rows) rarely benefit from a standalone B-Tree index; rare statuses (like `PENDING` at 5%) are prime candidates for a **partial index**!",
+    "hints": [
+      "Use `SUM(COUNT(*)) OVER ()` as denominator inside `ROUND(100.0 * ...)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Selectivity",
+      "Partial Index"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "status",
+          "cnt",
+          "pct"
+        ],
+        "expectedRows": [
+          [
+            "PAID",
+            "6",
+            "75.00"
+          ],
+          [
+            "CANCELLED",
+            "1",
+            "12.50"
+          ],
+          [
+            "PENDING",
+            "1",
+            "12.50"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "status",
+          "cnt",
+          "pct"
+        ],
+        "expectedRows": [
+          [
+            "PAID",
+            "4",
+            "80.00"
+          ],
+          [
+            "PENDING",
+            "1",
+            "20.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb06",
+    "title": "Status Selectivity Audit on Orders",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Using `DISTINCT ON (region)`, return the top player (`region`, `player_id`, `score`) per region aligned with `idx_lb_region_score (region, score DESC, player_id ASC)`, ordered by `region` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT DISTINCT ON (region) region, player_id, score FROM leaderboard",
+    "referenceSql": "SELECT DISTINCT ON (region) region, player_id, score\nFROM leaderboard\nORDER BY region ASC, score DESC, player_id ASC;",
+    "editorial": "PostgreSQL walks `idx_lb_region_score` directly without sorting!",
+    "hints": [
+      "Match `ORDER BY region ASC, score DESC, player_id ASC` to the composite index."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "DISTINCT ON",
+      "Index Order"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "region",
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "APAC",
+            "1",
+            "950"
+          ],
+          [
+            "EU",
+            "5",
+            "910"
+          ],
+          [
+            "US",
+            "7",
+            "990"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "region",
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "APAC",
+            "11",
+            "800"
+          ],
+          [
+            "US",
+            "13",
+            "900"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb07",
+    "title": "Regional Top-1 Score Using Index Order",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `player_id`, `region`, and `score` for players in `'APAC'` or `'EU'` using `region IN ('APAC', 'EU')`, ordered by `region` ascending, `score` descending, `player_id` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT player_id, region, score FROM leaderboard",
+    "referenceSql": "SELECT player_id, region, score\nFROM leaderboard\nWHERE region IN ('APAC', 'EU')\nORDER BY region ASC, score DESC, player_id ASC;",
+    "editorial": "`IN (...)` maps cleanly to a PostgreSQL `ScalarArrayOpExpr` index scan.",
+    "hints": [
+      "Use `region IN ('APAC', 'EU')`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "IN List"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "APAC",
+            "950"
+          ],
+          [
+            "3",
+            "APAC",
+            "950"
+          ],
+          [
+            "2",
+            "APAC",
+            "880"
+          ],
+          [
+            "4",
+            "APAC",
+            "720"
+          ],
+          [
+            "5",
+            "EU",
+            "910"
+          ],
+          [
+            "6",
+            "EU",
+            "840"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "APAC",
+            "800"
+          ],
+          [
+            "12",
+            "APAC",
+            "750"
+          ],
+          [
+            "10",
+            "APAC",
+            "600"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb08",
+    "title": "Rewrite OR on Same Column to IN List",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Find all orders strictly **newer** than cursor `(TIMESTAMP '2024-03-06 10:00:00', 103)` using `(created_at, order_id) > (...)`, ordered by `created_at ASC, order_id ASC`. Return `order_id`, `created_at`, and `amount`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, created_at, amount FROM orders",
+    "referenceSql": "SELECT order_id, created_at, amount\nFROM orders\nWHERE (created_at, order_id) > (TIMESTAMP '2024-03-06 10:00:00', 103)\nORDER BY created_at ASC, order_id ASC;",
+    "editorial": "Flipping `<` to `>` supports 'Previous Page' or 'Fetch Newer Updates' polling in feeds!",
+    "hints": [
+      "Use `(created_at, order_id) > (TIMESTAMP '2024-03-06 10:00:00', 103)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Keyset Pagination"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "created_at",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "105",
+            "2024-03-10 15:00:00",
+            "120.00"
+          ],
+          [
+            "106",
+            "2024-03-12 18:00:00",
+            "600.00"
+          ],
+          [
+            "107",
+            "2024-04-02 11:00:00",
+            "300.00"
+          ],
+          [
+            "108",
+            "2024-04-15 08:20:00",
+            "500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "created_at",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "2024-03-15 10:00:00",
+            "200.00"
+          ],
+          [
+            "203",
+            "2024-03-15 10:00:00",
+            "350.00"
+          ],
+          [
+            "204",
+            "2024-03-20 14:00:00",
+            "50.00"
+          ],
+          [
+            "205",
+            "2024-05-01 09:00:00",
+            "900.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb09",
+    "title": "Backward Keyset Pagination on Orders (Newer Than Cursor)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Sum `'PAID'` order amounts per `customer_id` strictly within April 2024 (`>= '2024-04-01'` and `< '2024-05-01'`). Return `customer_id` and `april_spend`, ordered by `april_spend` descending, `customer_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT customer_id, SUM(amount) AS april_spend FROM orders",
+    "referenceSql": "SELECT customer_id, SUM(amount) AS april_spend\nFROM orders\nWHERE status = 'PAID'\n  AND created_at >= TIMESTAMP '2024-04-01 00:00:00'\n  AND created_at < TIMESTAMP '2024-05-01 00:00:00'\nGROUP BY customer_id\nORDER BY april_spend DESC, customer_id ASC;",
+    "editorial": "Partition-pruning bounds keep the scan restricted to the April partition.",
+    "hints": [
+      "Use half-open timestamp bounds for April 2024."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Partition Pruning"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "april_spend"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "500.00"
+          ],
+          [
+            "3",
+            "300.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "april_spend"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb10",
+    "title": "April 2024 Partition-Scoped Customer Spend",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return distinct `customer_id` values who have at least one `'CANCELLED'` order, ordered by `customer_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT DISTINCT customer_id FROM orders",
+    "referenceSql": "SELECT DISTINCT customer_id\nFROM orders\nWHERE status = 'CANCELLED'\nORDER BY customer_id ASC;",
+    "editorial": "Simple single-scan filter on `status = 'CANCELLED'`.",
+    "hints": [
+      "Filter `status = 'CANCELLED'` and return `DISTINCT customer_id`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Index Filter"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id"
+        ],
+        "expectedRows": [],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb11",
+    "title": "Customers With Any Cancelled Order (EXISTS Short-Circuit)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Using the partial index predicate `is_deleted = FALSE`, return `post_id`, `title`, and `created_at` for active posts created on or after `'2024-03-03 00:00:00'`, ordered by `created_at DESC, post_id DESC`.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT post_id, title, created_at FROM posts",
+    "referenceSql": "SELECT post_id, title, created_at\nFROM posts\nWHERE is_deleted = FALSE\n  AND created_at >= TIMESTAMP '2024-03-03 00:00:00'\nORDER BY created_at DESC, post_id DESC;",
+    "editorial": "Matches both the partial index predicate and sort order.",
+    "hints": [
+      "Include `is_deleted = FALSE` and `created_at >= TIMESTAMP '2024-03-03 00:00:00'`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Partial Index"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "6",
+            "Partial Indexes",
+            "2024-03-05 10:00:00"
+          ],
+          [
+            "5",
+            "EXPLAIN ANALYZE",
+            "2024-03-04 10:00:00"
+          ],
+          [
+            "4",
+            "Keyset Pagination",
+            "2024-03-04 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "title",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "14",
+            "Post E",
+            "2024-04-04 08:00:00"
+          ],
+          [
+            "13",
+            "Post D",
+            "2024-04-03 08:00:00"
+          ],
+          [
+            "12",
+            "Post C",
+            "2024-04-03 08:00:00"
+          ],
+          [
+            "10",
+            "Post A",
+            "2024-04-01 08:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb12",
+    "title": "Active Posts Created After March 2, 2024",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Rank all players in `leaderboard` globally by `score DESC` using `DENSE_RANK() AS global_rank`. Return `player_id`, `region`, `score`, and `global_rank`, ordered by `global_rank` ascending, `player_id` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT player_id, region, score FROM leaderboard",
+    "referenceSql": "SELECT player_id, region, score,\n       DENSE_RANK() OVER (ORDER BY score DESC) AS global_rank\nFROM leaderboard\nORDER BY global_rank ASC, player_id ASC;",
+    "editorial": "Window sort over global scores.",
+    "hints": [
+      "Use `DENSE_RANK() OVER (ORDER BY score DESC)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Window Sort"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score",
+          "global_rank"
+        ],
+        "expectedRows": [
+          [
+            "7",
+            "US",
+            "990",
+            "1"
+          ],
+          [
+            "1",
+            "APAC",
+            "950",
+            "2"
+          ],
+          [
+            "3",
+            "APAC",
+            "950",
+            "2"
+          ],
+          [
+            "5",
+            "EU",
+            "910",
+            "3"
+          ],
+          [
+            "2",
+            "APAC",
+            "880",
+            "4"
+          ],
+          [
+            "6",
+            "EU",
+            "840",
+            "5"
+          ],
+          [
+            "4",
+            "APAC",
+            "720",
+            "6"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score",
+          "global_rank"
+        ],
+        "expectedRows": [
+          [
+            "13",
+            "US",
+            "900",
+            "1"
+          ],
+          [
+            "11",
+            "APAC",
+            "800",
+            "2"
+          ],
+          [
+            "12",
+            "APAC",
+            "750",
+            "3"
+          ],
+          [
+            "10",
+            "APAC",
+            "600",
+            "4"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb13",
+    "title": "Global Rank Across All Regions",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s1",
+    "sectionLabel": "Section 5.1 — SARGable Predicates",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `order_id`, `customer_id`, and `amount` for `'PAID'` orders with `amount BETWEEN 200 AND 600`, ordered by `amount` ascending, `order_id` ascending.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, customer_id, amount FROM orders",
+    "referenceSql": "SELECT order_id, customer_id, amount\nFROM orders\nWHERE status = 'PAID' AND amount BETWEEN 200 AND 600\nORDER BY amount ASC, order_id ASC;",
+    "editorial": "`BETWEEN` translates to `amount >= 200 AND amount <= 600`, which is fully SARGable.",
+    "hints": [
+      "Filter `status = 'PAID' AND amount BETWEEN 200 AND 600`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "SARGability"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "1",
+            "250.00"
+          ],
+          [
+            "107",
+            "3",
+            "300.00"
+          ],
+          [
+            "102",
+            "1",
+            "400.00"
+          ],
+          [
+            "108",
+            "2",
+            "500.00"
+          ],
+          [
+            "106",
+            "1",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "customer_id",
+          "amount"
+        ],
+        "expectedRows": [
+          [
+            "202",
+            "1",
+            "200.00"
+          ],
+          [
+            "203",
+            "2",
+            "350.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb14",
+    "title": "SARGable Amount Band Filter",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return the first 2 active (`is_deleted = FALSE`) posts ordered by `created_at DESC, post_id DESC` (`post_id`, `author_id`, `title`).",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT post_id, author_id, title FROM posts",
+    "referenceSql": "SELECT post_id, author_id, title\nFROM posts\nWHERE is_deleted = FALSE\nORDER BY created_at DESC, post_id DESC\nLIMIT 2;",
+    "editorial": "Page 1 aligned with the partial feed index.",
+    "hints": [
+      "Filter `is_deleted = FALSE`, sort `created_at DESC, post_id DESC`, `LIMIT 2`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Keyset Pagination"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "author_id",
+          "title"
+        ],
+        "expectedRows": [
+          [
+            "6",
+            "13",
+            "Partial Indexes"
+          ],
+          [
+            "5",
+            "11",
+            "EXPLAIN ANALYZE"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "post_id",
+          "author_id",
+          "title"
+        ],
+        "expectedRows": [
+          [
+            "14",
+            "2",
+            "Post E"
+          ],
+          [
+            "13",
+            "3",
+            "Post D"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb15",
+    "title": "Keyset Pagination Over Active Posts (Page 1)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Return `author_id`, `active_posts`, and `avg_likes` (`ROUND(AVG(likes), 2)`) for active posts (`is_deleted = FALSE`), ordered by `avg_likes` descending, `author_id` ascending.",
+    "schemaSql": "CREATE TABLE posts (\n    post_id INT PRIMARY KEY,\n    author_id INT NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    likes INT NOT NULL,\n    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_posts_active_feed ON posts (created_at DESC, post_id DESC) WHERE is_deleted = FALSE;",
+    "schemaDisplay": "posts(post_id PK, author_id, title, likes, is_deleted, created_at)\nPartial Index: (created_at DESC, post_id DESC) WHERE is_deleted = FALSE",
+    "starterSql": "SELECT author_id FROM posts",
+    "referenceSql": "SELECT author_id, COUNT(*) AS active_posts, ROUND(AVG(likes), 2) AS avg_likes\nFROM posts\nWHERE is_deleted = FALSE\nGROUP BY author_id\nORDER BY avg_likes DESC, author_id ASC;",
+    "editorial": "Candidate query for a periodically refreshed creator-analytics materialized view.",
+    "hints": [
+      "Filter `is_deleted = FALSE`, group by `author_id`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Materialized View"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO posts VALUES\n(1, 10, 'Intro to SQL', 120, FALSE, '2024-03-01 10:00:00'),\n(2, 11, 'B-Tree Internals', 340, FALSE, '2024-03-02 10:00:00'),\n(3, 10, 'Deleted Draft', 0, TRUE, '2024-03-03 10:00:00'),\n(4, 12, 'Keyset Pagination', 210, FALSE, '2024-03-04 10:00:00'),\n(5, 11, 'EXPLAIN ANALYZE', 450, FALSE, '2024-03-04 10:00:00'),\n(6, 13, 'Partial Indexes', 180, FALSE, '2024-03-05 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "author_id",
+          "active_posts",
+          "avg_likes"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "2",
+            "395.00"
+          ],
+          [
+            "12",
+            "1",
+            "210.00"
+          ],
+          [
+            "13",
+            "1",
+            "180.00"
+          ],
+          [
+            "10",
+            "1",
+            "120.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO posts VALUES\n(10, 1, 'Post A', 50, FALSE, '2024-04-01 08:00:00'),\n(11, 2, 'Post B', 90, TRUE, '2024-04-02 08:00:00'),\n(12, 1, 'Post C', 120, FALSE, '2024-04-03 08:00:00'),\n(13, 3, 'Post D', 150, FALSE, '2024-04-03 08:00:00'),\n(14, 2, 'Post E', 300, FALSE, '2024-04-04 08:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "author_id",
+          "active_posts",
+          "avg_likes"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "1",
+            "300.00"
+          ],
+          [
+            "3",
+            "1",
+            "150.00"
+          ],
+          [
+            "1",
+            "2",
+            "85.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb16",
+    "title": "Top Author by Average Likes per Active Post",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s2",
+    "sectionLabel": "Section 5.2 — Composite, Covering & Partial Indexes",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "EASY",
+    "description": "Return `order_id`, `amount`, and `created_at` of the single latest `'PAID'` order for `customer_id = 2`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, amount, created_at FROM orders",
+    "referenceSql": "SELECT order_id, amount, created_at\nFROM orders\nWHERE customer_id = 2 AND status = 'PAID'\nORDER BY created_at DESC\nLIMIT 1;",
+    "editorial": "Single index lookup using `idx_orders_cust_status_created`.",
+    "hints": [
+      "Filter `customer_id = 2 AND status = 'PAID'`, `ORDER BY created_at DESC LIMIT 1`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Index Seek"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "108",
+            "500.00",
+            "2024-04-15 08:20:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "amount",
+          "created_at"
+        ],
+        "expectedRows": [
+          [
+            "203",
+            "350.00",
+            "2024-03-15 10:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb17",
+    "title": "Customer's Latest Paid Order Amount (Index Seek)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s3",
+    "sectionLabel": "Section 5.3 — EXPLAIN & Physical Plans",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Using a CTE (single scan + small hash join rather than correlated subquery), find players whose `score` is strictly above their `region`'s average score. Return `player_id`, `region`, and `score`, ordered by `region` ascending, `score` descending, `player_id` ascending.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "WITH reg_avg AS (SELECT region, AVG(score) AS avg_s FROM leaderboard GROUP BY region)\nSELECT l.player_id, l.region, l.score FROM leaderboard l",
+    "referenceSql": "WITH reg_avg AS (\n    SELECT region, AVG(score) AS avg_s\n    FROM leaderboard\n    GROUP BY region\n)\nSELECT l.player_id, l.region, l.score\nFROM leaderboard l\nJOIN reg_avg r ON r.region = l.region\nWHERE l.score > r.avg_s\nORDER BY l.region ASC, l.score DESC, l.player_id ASC;",
+    "editorial": "Precomputing `reg_avg` avoids nested-loop re-scans per player.",
+    "hints": [
+      "Compute `AVG(score)` per `region` in a CTE and join it back."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Hash Join",
+      "CTE"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "APAC",
+            "950"
+          ],
+          [
+            "3",
+            "APAC",
+            "950"
+          ],
+          [
+            "2",
+            "APAC",
+            "880"
+          ],
+          [
+            "5",
+            "EU",
+            "910"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "region",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "APAC",
+            "800"
+          ],
+          [
+            "12",
+            "APAC",
+            "750"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb18",
+    "title": "Players Scoring Above Their Region's Average",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s5",
+    "sectionLabel": "Section 5.5 — Partitioning & Materialized Views",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "For March 2024 `'PAID'` orders (`>= '2024-03-01'` and `< '2024-04-01'`), compute `running_revenue` ordered by `created_at ASC, order_id ASC`. Return `order_id`, `created_at`, `amount`, and `running_revenue`.",
+    "schemaSql": "CREATE TABLE orders (\n    order_id INT PRIMARY KEY,\n    customer_id INT NOT NULL,\n    status VARCHAR(20) NOT NULL,\n    amount NUMERIC(10,2) NOT NULL,\n    created_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_orders_cust_status_created ON orders (customer_id, status, created_at DESC);\nCREATE INDEX idx_orders_created_id ON orders (created_at DESC, order_id DESC);",
+    "schemaDisplay": "orders(order_id PK, customer_id, status, amount, created_at)\nIndexes: (customer_id, status, created_at DESC), (created_at DESC, order_id DESC)",
+    "starterSql": "SELECT order_id, created_at, amount FROM orders",
+    "referenceSql": "SELECT order_id, created_at, amount,\n       SUM(amount) OVER (ORDER BY created_at ASC, order_id ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_revenue\nFROM orders\nWHERE status = 'PAID'\n  AND created_at >= TIMESTAMP '2024-03-01 00:00:00'\n  AND created_at < TIMESTAMP '2024-04-01 00:00:00'\nORDER BY created_at ASC, order_id ASC;",
+    "editorial": "Constraining to one monthly partition before sorting for a window function dramatically cuts memory usage.",
+    "hints": [
+      "Apply March 2024 bounds in `WHERE` before computing running `SUM(amount)`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Partition Pruning",
+      "Window Sort"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO orders VALUES\n(101, 1, 'PAID', 250.00, '2024-03-01 09:00:00'),\n(102, 1, 'PAID', 400.00, '2024-03-05 12:30:00'),\n(103, 1, 'CANCELLED', 150.00, '2024-03-06 10:00:00'),\n(104, 2, 'PAID', 800.00, '2024-03-05 12:30:00'),\n(105, 2, 'PENDING', 120.00, '2024-03-10 15:00:00'),\n(106, 1, 'PAID', 600.00, '2024-03-12 18:00:00'),\n(107, 3, 'PAID', 300.00, '2024-04-02 11:00:00'),\n(108, 2, 'PAID', 500.00, '2024-04-15 08:20:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "created_at",
+          "amount",
+          "running_revenue"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "2024-03-01 09:00:00",
+            "250.00",
+            "250.00"
+          ],
+          [
+            "102",
+            "2024-03-05 12:30:00",
+            "400.00",
+            "650.00"
+          ],
+          [
+            "104",
+            "2024-03-05 12:30:00",
+            "800.00",
+            "1450.00"
+          ],
+          [
+            "106",
+            "2024-03-12 18:00:00",
+            "600.00",
+            "2050.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO orders VALUES\n(201, 1, 'PAID', 100.00, '2024-03-02 10:00:00'),\n(202, 1, 'PAID', 200.00, '2024-03-15 10:00:00'),\n(203, 2, 'PAID', 350.00, '2024-03-15 10:00:00'),\n(204, 1, 'PENDING', 50.00, '2024-03-20 14:00:00'),\n(205, 3, 'PAID', 900.00, '2024-05-01 09:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id",
+          "created_at",
+          "amount",
+          "running_revenue"
+        ],
+        "expectedRows": [
+          [
+            "201",
+            "2024-03-02 10:00:00",
+            "100.00",
+            "100.00"
+          ],
+          [
+            "202",
+            "2024-03-15 10:00:00",
+            "200.00",
+            "300.00"
+          ],
+          [
+            "203",
+            "2024-03-15 10:00:00",
+            "350.00",
+            "650.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb19",
+    "title": "Cumulative Paid Revenue Over Time (Single Partition Window)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch5-s4",
+    "sectionLabel": "Section 5.4 — Keyset vs OFFSET Pagination",
+    "groupName": "Chapter 5 Question Bank",
+    "difficulty": "MEDIUM",
+    "description": "Fetch the next 3 players in `'APAC'` strictly after cursor `(score = 950, player_id = 3)` ordered by `score DESC, player_id ASC`. Return `player_id` and `score`.",
+    "schemaSql": "CREATE TABLE leaderboard (\n    player_id INT PRIMARY KEY,\n    region VARCHAR(20) NOT NULL,\n    score INT NOT NULL,\n    updated_at TIMESTAMP NOT NULL\n);\nCREATE INDEX idx_lb_region_score ON leaderboard (region, score DESC, player_id ASC);",
+    "schemaDisplay": "leaderboard(player_id PK, region, score, updated_at)\nIndex: (region, score DESC, player_id ASC)",
+    "starterSql": "SELECT player_id, score FROM leaderboard",
+    "referenceSql": "SELECT player_id, score\nFROM leaderboard\nWHERE region = 'APAC'\n  AND (score < 950 OR (score = 950 AND player_id > 3))\nORDER BY score DESC, player_id ASC\nLIMIT 3;",
+    "editorial": "Handles mixed-direction tie-breaking accurately.",
+    "hints": [
+      "Use `(score < 950 OR (score = 950 AND player_id > 3))`."
+    ],
+    "companyTags": [],
+    "topicTags": [
+      "Mixed-Direction Keyset"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(1, 'APAC', 950, '2024-03-01 10:00:00'),\n(2, 'APAC', 880, '2024-03-02 10:00:00'),\n(3, 'APAC', 950, '2024-03-03 10:00:00'),\n(4, 'APAC', 720, '2024-03-04 10:00:00'),\n(5, 'EU',   910, '2024-03-01 10:00:00'),\n(6, 'EU',   840, '2024-03-02 10:00:00'),\n(7, 'US',   990, '2024-03-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "880"
+          ],
+          [
+            "4",
+            "720"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "\nINSERT INTO leaderboard VALUES\n(10, 'APAC', 600, '2024-04-01 10:00:00'),\n(11, 'APAC', 800, '2024-04-02 10:00:00'),\n(12, 'APAC', 750, '2024-04-03 10:00:00'),\n(13, 'US',   900, '2024-04-01 10:00:00');\n",
+        "verifySql": "",
+        "expectedColumns": [
+          "player_id",
+          "score"
+        ],
+        "expectedRows": [
+          [
+            "11",
+            "800"
+          ],
+          [
+            "12",
+            "750"
+          ],
+          [
+            "10",
+            "600"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch5-qb20",
+    "title": "Keyset Pagination Over Regional Leaderboard (Mixed Directions, Next 3)",
+    "orderIndex": 0
+  }
+]

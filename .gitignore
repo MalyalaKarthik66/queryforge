@@ -1,0 +1,12 @@
+target/
+data/
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Design reference screenshots (not needed at runtime)
+Reports/images of mentorpick/
+Reports/images of mentorpick.zip
+

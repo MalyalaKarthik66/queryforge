@@ -1,0 +1,16 @@
+# Optional Docker Compose setup if you prefer running PostgreSQL in Docker
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: queryforge-postgres
+    environment:
+      POSTGRES_DB: queryforge
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - queryforge_pgdata:/var/lib/postgresql/data
+
+volumes:
+  queryforge_pgdata:

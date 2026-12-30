@@ -1,0 +1,2671 @@
+[
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "EASY",
+    "description": "Given a `reviews` table, compute the average star rating (`avg_stars`, rounded to 2 decimal places) for each product per calendar month (`mth = EXTRACT(MONTH FROM submit_date)::INT`). Return `mth`, `product_id`, and `avg_stars`, ordered by `mth` ascending, `product_id` ascending.",
+    "schemaSql": "CREATE TABLE reviews (review_id INT PRIMARY KEY, user_id INT, submit_date DATE, product_id INT, stars INT);",
+    "schemaDisplay": "reviews(review_id, user_id, submit_date, product_id, stars)",
+    "starterSql": "SELECT EXTRACT(MONTH FROM submit_date)::INT AS mth, product_id FROM reviews",
+    "referenceSql": "SELECT EXTRACT(MONTH FROM submit_date)::INT AS mth, product_id, ROUND(AVG(stars), 2) AS avg_stars\nFROM reviews\nGROUP BY EXTRACT(MONTH FROM submit_date), product_id\nORDER BY mth ASC, product_id ASC;",
+    "editorial": "Classic Amazon SWE OA warm-up testing `EXTRACT(MONTH ...)` and `ROUND(AVG(...), 2)`.",
+    "hints": [
+      "Use `EXTRACT(MONTH FROM submit_date)::INT` and `ROUND(AVG(stars), 2)`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Flipkart"
+    ],
+    "topicTags": [
+      "EXTRACT",
+      "GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO reviews VALUES (1,101,'2024-06-08',5001,4),(2,102,'2024-06-10',5001,3),(3,103,'2024-06-18',5002,5),(4,104,'2024-07-02',5001,5),(5,105,'2024-07-15',5002,4),(6,106,'2024-07-20',5002,2);",
+        "verifySql": "",
+        "expectedColumns": [
+          "mth",
+          "product_id",
+          "avg_stars"
+        ],
+        "expectedRows": [
+          [
+            "6",
+            "5001",
+            "3.50"
+          ],
+          [
+            "6",
+            "5002",
+            "5.00"
+          ],
+          [
+            "7",
+            "5001",
+            "5.00"
+          ],
+          [
+            "7",
+            "5002",
+            "3.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO reviews VALUES (10,1,'2024-01-05',100,5),(11,2,'2024-01-20',100,4),(12,3,'2024-02-01',100,2);",
+        "verifySql": "",
+        "expectedColumns": [
+          "mth",
+          "product_id",
+          "avg_stars"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "100",
+            "4.50"
+          ],
+          [
+            "2",
+            "100",
+            "2.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p01",
+    "title": "Monthly Average Product Review Rating",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "From `product_spend`, find the **top 2** highest-grossing products in each `category` for the year `2024` (based on total `spend`). Return `category`, `product`, and `total_spend`, ordered by `category` ascending, `total_spend` descending, `product` ascending.",
+    "schemaSql": "CREATE TABLE product_spend (category VARCHAR(40), product VARCHAR(60), user_id INT, spend NUMERIC(10,2), txn_date DATE);",
+    "schemaDisplay": "product_spend(category, product, user_id, spend, txn_date)",
+    "starterSql": "WITH totals AS (\n    SELECT category, product, SUM(spend) AS total_spend\n    FROM product_spend WHERE txn_date >= '2024-01-01' AND txn_date < '2025-01-01'\n    GROUP BY category, product\n)\nSELECT category, product, total_spend FROM totals",
+    "referenceSql": "WITH totals AS (\n    SELECT category, product, SUM(spend) AS total_spend\n    FROM product_spend\n    WHERE txn_date >= DATE '2024-01-01' AND txn_date < DATE '2025-01-01'\n    GROUP BY category, product\n), ranked AS (\n    SELECT category, product, total_spend,\n           DENSE_RANK() OVER (PARTITION BY category ORDER BY total_spend DESC) AS rk\n    FROM totals\n)\nSELECT category, product, total_spend\nFROM ranked\nWHERE rk <= 2\nORDER BY category ASC, total_spend DESC, product ASC;",
+    "editorial": "Filter 2024 first, aggregate spend per `(category, product)`, then rank with `DENSE_RANK()` partitioned by `category`.",
+    "hints": [
+      "Aggregate before ranking — do not rank raw transactions!",
+      "Use `DENSE_RANK() OVER (PARTITION BY category ORDER BY total_spend DESC)` and keep `rk <= 2`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Walmart"
+    ],
+    "topicTags": [
+      "Top-N per Group",
+      "DENSE_RANK"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO product_spend VALUES ('appliance','refrigerator',1,246,'2024-02-01'),('appliance','refrigerator',2,300,'2024-03-01'),('appliance','washing machine',1,219,'2024-04-01'),('appliance','microwave',3,150,'2024-05-01'),('electronics','vacuum',1,145,'2024-01-10'),('electronics','wireless headset',2,250,'2024-03-15'),('electronics','router',3,190,'2024-06-01'),('electronics','vacuum',4,120,'2023-12-20');",
+        "verifySql": "",
+        "expectedColumns": [
+          "category",
+          "product",
+          "total_spend"
+        ],
+        "expectedRows": [
+          [
+            "appliance",
+            "refrigerator",
+            "546.00"
+          ],
+          [
+            "appliance",
+            "washing machine",
+            "219.00"
+          ],
+          [
+            "electronics",
+            "wireless headset",
+            "250.00"
+          ],
+          [
+            "electronics",
+            "router",
+            "190.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO product_spend VALUES ('books','sql',1,80,'2024-01-05'),('books','java',2,120,'2024-02-05'),('books','os',3,95,'2024-03-05');",
+        "verifySql": "",
+        "expectedColumns": [
+          "category",
+          "product",
+          "total_spend"
+        ],
+        "expectedRows": [
+          [
+            "books",
+            "java",
+            "120.00"
+          ],
+          [
+            "books",
+            "os",
+            "95.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p02",
+    "title": "Top 2 Highest-Grossing Products per Category",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "A high earner in a department is an employee whose salary is in the **top 3 unique salaries** for that department. Return `department`, `employee`, and `salary`, ordered by `department` ascending, `salary` descending, `employee` ascending.",
+    "schemaSql": "CREATE TABLE department (id INT PRIMARY KEY, name VARCHAR(50)); CREATE TABLE employee (id INT PRIMARY KEY, name VARCHAR(50), salary INT, dept_id INT REFERENCES department(id));",
+    "schemaDisplay": "department(id, name)\nemployee(id, name, salary, dept_id)",
+    "starterSql": "WITH r AS (\n    SELECT d.name AS department, e.name AS employee, e.salary,\n           DENSE_RANK() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) AS rk\n    FROM employee e JOIN department d ON d.id = e.dept_id\n)\nSELECT department, employee, salary FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT d.name AS department, e.name AS employee, e.salary,\n           DENSE_RANK() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) AS rk\n    FROM employee e\n    JOIN department d ON d.id = e.dept_id\n)\nSELECT department, employee, salary\nFROM r\nWHERE rk <= 3\nORDER BY department ASC, salary DESC, employee ASC;",
+    "editorial": "One of the most frequently asked SQL interview questions across Google, Amazon, and Microsoft.",
+    "hints": [
+      "Use `DENSE_RANK()` so tied salaries share the same rank without skipping rank 2 or 3."
+    ],
+    "companyTags": [
+      "Google",
+      "Amazon",
+      "Microsoft"
+    ],
+    "topicTags": [
+      "DENSE_RANK",
+      "Top-N"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO department VALUES (1,'IT'),(2,'Sales'); INSERT INTO employee VALUES (1,'Joe',85000,1),(2,'Henry',80000,2),(3,'Sam',60000,2),(4,'Max',90000,1),(5,'Janet',69000,1),(6,'Randy',85000,1),(7,'Will',70000,1);",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "employee",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "IT",
+            "Max",
+            "90000"
+          ],
+          [
+            "IT",
+            "Joe",
+            "85000"
+          ],
+          [
+            "IT",
+            "Randy",
+            "85000"
+          ],
+          [
+            "IT",
+            "Will",
+            "70000"
+          ],
+          [
+            "Sales",
+            "Henry",
+            "80000"
+          ],
+          [
+            "Sales",
+            "Sam",
+            "60000"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO department VALUES (1,'Eng'); INSERT INTO employee VALUES (1,'A',100,1),(2,'B',100,1),(3,'C',90,1),(4,'D',80,1),(5,'E',70,1);",
+        "verifySql": "",
+        "expectedColumns": [
+          "department",
+          "employee",
+          "salary"
+        ],
+        "expectedRows": [
+          [
+            "Eng",
+            "A",
+            "100"
+          ],
+          [
+            "Eng",
+            "B",
+            "100"
+          ],
+          [
+            "Eng",
+            "C",
+            "90"
+          ],
+          [
+            "Eng",
+            "D",
+            "80"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p03",
+    "title": "Department Top 3 Distinct Salaries",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s1",
+    "sectionLabel": "Section 2.1 — Joins & Anti-Join Patterns",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "EASY",
+    "description": "Given `pages` and `page_likes`, return the `page_id` and `page_name` of all pages that have **zero** likes, ordered by `page_id` ascending.",
+    "schemaSql": "CREATE TABLE pages (page_id INT PRIMARY KEY, page_name VARCHAR(80)); CREATE TABLE page_likes (user_id INT, page_id INT, liked_date DATE);",
+    "schemaDisplay": "pages(page_id, page_name)\npage_likes(user_id, page_id, liked_date)",
+    "starterSql": "SELECT p.page_id, p.page_name FROM pages p",
+    "referenceSql": "SELECT p.page_id, p.page_name\nFROM pages p\nLEFT JOIN page_likes pl ON pl.page_id = p.page_id\nWHERE pl.page_id IS NULL\nORDER BY p.page_id ASC;",
+    "editorial": "Classic Meta SQL screening question testing anti-joins (`LEFT JOIN ... IS NULL` or `NOT EXISTS`).",
+    "hints": [
+      "Use `LEFT JOIN page_likes` and check `WHERE pl.page_id IS NULL`."
+    ],
+    "companyTags": [
+      "Meta"
+    ],
+    "topicTags": [
+      "Anti-Join",
+      "LEFT JOIN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO pages VALUES (20001,'SQL Tips'),(20045,'System Design'),(20701,'Java Core'); INSERT INTO page_likes VALUES (111,20001,'2024-04-08'),(121,20001,'2024-04-12'),(156,20701,'2024-04-15');",
+        "verifySql": "",
+        "expectedColumns": [
+          "page_id",
+          "page_name"
+        ],
+        "expectedRows": [
+          [
+            "20045",
+            "System Design"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO pages VALUES (1,'Alpha'),(2,'Beta'); INSERT INTO page_likes VALUES (10,1,'2024-05-01');",
+        "verifySql": "",
+        "expectedColumns": [
+          "page_id",
+          "page_name"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "Beta"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p04",
+    "title": "Pages With Zero Likes",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s1",
+    "sectionLabel": "Section 2.1 — Joins & Anti-Join Patterns",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "An active user is one who performed any action (`sign-in`, `like`, or `comment`) in a given month. Find the count of **retained** users in **July 2024** (users who were active in **both** June 2024 and July 2024). Return a single row with `month` (`7`) and `monthly_active_users`.",
+    "schemaSql": "CREATE TABLE user_actions (user_id INT, event_id INT PRIMARY KEY, event_type VARCHAR(30), event_date DATE);",
+    "schemaDisplay": "user_actions(user_id, event_id, event_type, event_date)",
+    "starterSql": "SELECT 7 AS month, COUNT(DISTINCT jul.user_id) AS monthly_active_users\nFROM user_actions jul",
+    "referenceSql": "SELECT 7 AS month, COUNT(DISTINCT jul.user_id) AS monthly_active_users\nFROM user_actions jul\nWHERE jul.event_date >= DATE '2024-07-01' AND jul.event_date < DATE '2024-08-01'\n  AND EXISTS (\n      SELECT 1 FROM user_actions jun\n      WHERE jun.user_id = jul.user_id\n        AND jun.event_date >= DATE '2024-06-01' AND jun.event_date < DATE '2024-07-01'\n  );",
+    "editorial": "Meta's signature product-metrics SQL problem: `EXISTS` checks prior-month activity without duplicating rows, and `COUNT(DISTINCT jul.user_id)` counts unique retained users.",
+    "hints": [
+      "Filter `jul` to July 2024 and check `EXISTS` in June 2024 for the same `user_id`."
+    ],
+    "companyTags": [
+      "Meta",
+      "Flipkart"
+    ],
+    "topicTags": [
+      "Retention",
+      "EXISTS"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO user_actions VALUES (445,1,'sign-in','2024-06-05'),(445,2,'like','2024-07-05'),(648,3,'comment','2024-06-18'),(648,4,'sign-in','2024-07-10'),(774,5,'like','2024-06-22'),(901,6,'sign-in','2024-07-02');",
+        "verifySql": "",
+        "expectedColumns": [
+          "month",
+          "monthly_active_users"
+        ],
+        "expectedRows": [
+          [
+            "7",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO user_actions VALUES (1,1,'like','2024-06-01'),(1,2,'like','2024-07-01'),(1,3,'comment','2024-07-15'),(2,4,'sign-in','2024-07-05');",
+        "verifySql": "",
+        "expectedColumns": [
+          "month",
+          "monthly_active_users"
+        ],
+        "expectedRows": [
+          [
+            "7",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p05",
+    "title": "Month-over-Month Active User Retention (July vs June)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "Given `friend_requests(sender_id, send_to_id, request_date)` and `request_accepted(requester_id, accepter_id, accept_date)`, calculate the overall acceptance rate (`accept_rate = ROUND(COALESCE(unique_accepts / NULLIF(unique_requests, 0), 0), 2)`). Duplicate requests or duplicate accepts between the same pair must only be counted once! Return a single column `accept_rate`.",
+    "schemaSql": "CREATE TABLE friend_requests (sender_id INT, send_to_id INT, request_date DATE); CREATE TABLE request_accepted (requester_id INT, accepter_id INT, accept_date DATE);",
+    "schemaDisplay": "friend_requests(sender_id, send_to_id, request_date)\nrequest_accepted(requester_id, accepter_id, accept_date)",
+    "starterSql": "SELECT ROUND(0.0, 2) AS accept_rate;",
+    "referenceSql": "WITH req AS (\n    SELECT COUNT(*) AS cnt FROM (SELECT DISTINCT sender_id, send_to_id FROM friend_requests) r\n), acc AS (\n    SELECT COUNT(*) AS cnt FROM (SELECT DISTINCT requester_id, accepter_id FROM request_accepted) a\n)\nSELECT ROUND(COALESCE(1.0 * acc.cnt / NULLIF(req.cnt, 0), 0), 2) AS accept_rate\nFROM req CROSS JOIN acc;",
+    "editorial": "Deduplicate `(sender_id, send_to_id)` and `(requester_id, accepter_id)` pairs first, multiply by `1.0` for decimal division, and guard zero requests with `NULLIF` + `COALESCE`.",
+    "hints": [
+      "Count `DISTINCT (sender_id, send_to_id)` and `DISTINCT (requester_id, accepter_id)` in two CTEs.",
+      "Use `1.0 * acc.cnt / NULLIF(req.cnt, 0)`."
+    ],
+    "companyTags": [
+      "Meta"
+    ],
+    "topicTags": [
+      "Integer Division",
+      "Deduplication"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO friend_requests VALUES (1,2,'2024-06-01'),(1,3,'2024-06-01'),(1,4,'2024-06-01'),(2,3,'2024-06-02'),(3,4,'2024-06-09'),(3,4,'2024-06-10'); INSERT INTO request_accepted VALUES (1,2,'2024-06-03'),(1,3,'2024-06-08'),(2,3,'2024-06-08'),(3,4,'2024-06-09'),(3,4,'2024-06-10');",
+        "verifySql": "",
+        "expectedColumns": [
+          "accept_rate"
+        ],
+        "expectedRows": [
+          [
+            "0.80"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO friend_requests VALUES (1,2,'2024-06-01'),(2,3,'2024-06-02'); INSERT INTO request_accepted VALUES (1,2,'2024-06-03');",
+        "verifySql": "",
+        "expectedColumns": [
+          "accept_rate"
+        ],
+        "expectedRows": [
+          [
+            "0.50"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p06",
+    "title": "Friend Request Acceptance Rate (Deduplicated)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Given `uber_txns`, find the **3rd** transaction chronologically (`txn_date ASC`) for every user who has at least 3 transactions. Return `user_id`, `spend`, and `txn_date`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE uber_txns (user_id INT, spend NUMERIC(10,2), txn_date TIMESTAMP);",
+    "schemaDisplay": "uber_txns(user_id, spend, txn_date)",
+    "starterSql": "WITH r AS (SELECT user_id, spend, txn_date, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY txn_date) AS rn FROM uber_txns)\nSELECT user_id, spend, txn_date FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT user_id, spend, txn_date,\n           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY txn_date ASC) AS rn\n    FROM uber_txns\n)\nSELECT user_id, spend, txn_date\nFROM r\nWHERE rn = 3\nORDER BY user_id ASC;",
+    "editorial": "Uber's classic `ROW_NUMBER()` screening problem.",
+    "hints": [
+      "Partition by `user_id`, order by `txn_date ASC`, keep `rn = 3`."
+    ],
+    "companyTags": [
+      "Uber",
+      "Swiggy"
+    ],
+    "topicTags": [
+      "ROW_NUMBER"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO uber_txns VALUES (111,100.50,'2024-01-08 12:00:00'),(111,55.00,'2024-01-10 12:00:00'),(111,89.60,'2024-02-05 12:00:00'),(121,36.00,'2024-01-18 12:00:00'),(145,24.99,'2024-01-26 12:00:00'),(145,45.30,'2024-02-01 12:00:00'),(145,19.00,'2024-02-14 12:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "spend",
+          "txn_date"
+        ],
+        "expectedRows": [
+          [
+            "111",
+            "89.60",
+            "2024-02-05 12:00:00"
+          ],
+          [
+            "145",
+            "19.00",
+            "2024-02-14 12:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO uber_txns VALUES (1,10,'2024-01-01 09:00:00'),(1,20,'2024-01-02 09:00:00'),(1,30,'2024-01-03 09:00:00'),(1,40,'2024-01-04 09:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "spend",
+          "txn_date"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "30.00",
+            "2024-01-03 09:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p07",
+    "title": "User's Third Transaction",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s1",
+    "sectionLabel": "Section 2.1 — Joins & Anti-Join Patterns",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Given `trips` and `users`, compute the daily cancellation rate (`ROUND(cancelled / total, 2) AS cancel_rate`) for trips between `'2024-10-01'` and `'2024-10-03'` where **BOTH** the client and the driver are unbanned (`banned = 'No'`). A trip is cancelled if `status LIKE 'cancelled%'`. Return `request_at AS day` and `cancel_rate`, ordered by `day` ascending.",
+    "schemaSql": "CREATE TABLE users (users_id INT PRIMARY KEY, banned VARCHAR(5), role VARCHAR(10)); CREATE TABLE trips (id INT PRIMARY KEY, client_id INT, driver_id INT, status VARCHAR(30), request_at DATE);",
+    "schemaDisplay": "users(users_id, banned, role)\ntrips(id, client_id, driver_id, status, request_at)",
+    "starterSql": "SELECT t.request_at AS day FROM trips t",
+    "referenceSql": "SELECT t.request_at AS day,\n       ROUND(1.0 * COUNT(*) FILTER (WHERE t.status LIKE 'cancelled%') / COUNT(*), 2) AS cancel_rate\nFROM trips t\nJOIN users c ON c.users_id = t.client_id AND c.banned = 'No'\nJOIN users d ON d.users_id = t.driver_id AND d.banned = 'No'\nWHERE t.request_at BETWEEN DATE '2024-10-01' AND DATE '2024-10-03'\nGROUP BY t.request_at\nORDER BY day ASC;",
+    "editorial": "Join `users` twice (once as client `c`, once as driver `d`) ensuring both have `banned = 'No'`.",
+    "hints": [
+      "Join `users` twice: once on `client_id` and once on `driver_id`."
+    ],
+    "companyTags": [
+      "Uber"
+    ],
+    "topicTags": [
+      "Double Join",
+      "Conditional Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO users VALUES (1,'No','client'),(2,'Yes','client'),(3,'No','client'),(10,'No','driver'),(11,'No','driver'),(12,'No','driver'); INSERT INTO trips VALUES (1,1,10,'completed','2024-10-01'),(2,2,11,'cancelled_by_driver','2024-10-01'),(3,3,12,'completed','2024-10-01'),(4,1,10,'cancelled_by_client','2024-10-01'),(5,1,11,'completed','2024-10-02'),(6,3,12,'cancelled_by_driver','2024-10-03');",
+        "verifySql": "",
+        "expectedColumns": [
+          "day",
+          "cancel_rate"
+        ],
+        "expectedRows": [
+          [
+            "2024-10-01",
+            "0.33"
+          ],
+          [
+            "2024-10-02",
+            "0.00"
+          ],
+          [
+            "2024-10-03",
+            "1.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO users VALUES (1,'No','client'),(10,'No','driver'); INSERT INTO trips VALUES (1,1,10,'completed','2024-10-01'),(2,1,10,'cancelled_by_client','2024-10-01');",
+        "verifySql": "",
+        "expectedColumns": [
+          "day",
+          "cancel_rate"
+        ],
+        "expectedRows": [
+          [
+            "2024-10-01",
+            "0.50"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p08",
+    "title": "Daily Cancellation Rate of Unbanned Trips",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "The `status_log` table records every state transition for users. Reconstruct each user's active `status` as of timestamp `'2024-03-15 12:00:00'` (inclusive — pick the latest change at or before that timestamp). Return `user_id`, `status`, and `changed_at`, ordered by `user_id` ascending.",
+    "schemaSql": "CREATE TABLE status_log (log_id INT PRIMARY KEY, user_id INT, status VARCHAR(20), changed_at TIMESTAMP);",
+    "schemaDisplay": "status_log(log_id, user_id, status, changed_at)",
+    "starterSql": "SELECT DISTINCT ON (user_id) user_id, status, changed_at FROM status_log",
+    "referenceSql": "SELECT DISTINCT ON (user_id) user_id, status, changed_at\nFROM status_log\nWHERE changed_at <= TIMESTAMP '2024-03-15 12:00:00'\nORDER BY user_id ASC, changed_at DESC, log_id DESC;",
+    "editorial": "Filter `changed_at <= target` first, then pick the most recent event per user using `DISTINCT ON` or `ROW_NUMBER() = 1`.",
+    "hints": [
+      "Filter `WHERE changed_at <= TIMESTAMP '2024-03-15 12:00:00'` before taking the latest row per `user_id`."
+    ],
+    "companyTags": [
+      "Google",
+      "Stripe"
+    ],
+    "topicTags": [
+      "Point-in-Time Query",
+      "DISTINCT ON"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO status_log VALUES (1,1,'TRIAL','2024-03-01 09:00:00'),(2,1,'ACTIVE','2024-03-10 10:00:00'),(3,1,'CHURNED','2024-03-20 11:00:00'),(4,2,'TRIAL','2024-03-15 12:00:00'),(5,3,'ACTIVE','2024-03-16 00:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "status",
+          "changed_at"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "ACTIVE",
+            "2024-03-10 10:00:00"
+          ],
+          [
+            "2",
+            "TRIAL",
+            "2024-03-15 12:00:00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO status_log VALUES (10,5,'PENDING','2024-03-01 00:00:00'),(11,5,'VERIFIED','2024-03-14 23:59:59'),(12,5,'SUSPENDED','2024-03-15 12:00:01');",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "status",
+          "changed_at"
+        ],
+        "expectedRows": [
+          [
+            "5",
+            "VERIFIED",
+            "2024-03-14 23:59:59"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p09",
+    "title": "Point-in-Time User State Reconstruction",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "From `measurements`, number each day's readings chronologically (`ROW_NUMBER()` partitioned by `measurement_time::DATE` ordered by `measurement_time ASC`). Compute `odd_sum` (sum of 1st, 3rd, 5th... readings) and `even_sum` (sum of 2nd, 4th... readings; `0` if none) per `measurement_day`. Return `measurement_day`, `odd_sum`, and `even_sum`, ordered by `measurement_day` ascending.",
+    "schemaSql": "CREATE TABLE measurements (measurement_id INT PRIMARY KEY, measurement_value NUMERIC(10,2), measurement_time TIMESTAMP);",
+    "schemaDisplay": "measurements(measurement_id, measurement_value, measurement_time)",
+    "starterSql": "WITH numbered AS (\n    SELECT measurement_time::DATE AS measurement_day, measurement_value,\n           ROW_NUMBER() OVER (PARTITION BY measurement_time::DATE ORDER BY measurement_time) AS rn\n    FROM measurements\n)\nSELECT measurement_day FROM numbered",
+    "referenceSql": "WITH numbered AS (\n    SELECT measurement_time::DATE AS measurement_day, measurement_value,\n           ROW_NUMBER() OVER (PARTITION BY measurement_time::DATE ORDER BY measurement_time ASC) AS rn\n    FROM measurements\n)\nSELECT measurement_day,\n       COALESCE(SUM(measurement_value) FILTER (WHERE rn % 2 = 1), 0) AS odd_sum,\n       COALESCE(SUM(measurement_value) FILTER (WHERE rn % 2 = 0), 0) AS even_sum\nFROM numbered\nGROUP BY measurement_day\nORDER BY measurement_day ASC;",
+    "editorial": "Classic Google SQL interview problem combining `ROW_NUMBER()` per day with modulo `% 2` conditional aggregation.",
+    "hints": [
+      "Assign `ROW_NUMBER()` partitioned by `measurement_time::DATE`.",
+      "Sum where `rn % 2 = 1` vs `rn % 2 = 0`."
+    ],
+    "companyTags": [
+      "Google"
+    ],
+    "topicTags": [
+      "ROW_NUMBER",
+      "Conditional Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO measurements VALUES (1,1109.51,'2024-07-10 09:00:00'),(2,1274.50,'2024-07-10 11:00:00'),(3,1319.50,'2024-07-10 13:15:00'),(4,1124.50,'2024-07-11 15:00:00'),(5,1234.14,'2024-07-11 16:45:00'),(6,1614.00,'2024-07-11 18:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "measurement_day",
+          "odd_sum",
+          "even_sum"
+        ],
+        "expectedRows": [
+          [
+            "2024-07-10",
+            "2429.01",
+            "1274.50"
+          ],
+          [
+            "2024-07-11",
+            "2738.50",
+            "1234.14"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO measurements VALUES (10,10.00,'2024-08-01 08:00:00'),(11,20.00,'2024-08-01 09:00:00'),(12,30.00,'2024-08-02 08:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "measurement_day",
+          "odd_sum",
+          "even_sum"
+        ],
+        "expectedRows": [
+          [
+            "2024-08-01",
+            "10.00",
+            "20.00"
+          ],
+          [
+            "2024-08-02",
+            "30.00",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p10",
+    "title": "Odd and Even Measurements Sum per Day",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s2",
+    "sectionLabel": "Section 2.2 — Grouping, Aggregation & Relational Division",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "A Microsoft Azure Supercloud customer is a customer who has purchased at least one product from **every** product category in `cloud_products`. Return `customer_id` of all Supercloud customers, ordered by `customer_id` ascending.",
+    "schemaSql": "CREATE TABLE cloud_products (product_id INT PRIMARY KEY, product_category VARCHAR(40), product_name VARCHAR(60)); CREATE TABLE customer_contracts (customer_id INT, product_id INT, amount INT);",
+    "schemaDisplay": "cloud_products(product_id, product_category, product_name)\ncustomer_contracts(customer_id, product_id, amount)",
+    "starterSql": "SELECT cc.customer_id FROM customer_contracts cc",
+    "referenceSql": "SELECT cc.customer_id\nFROM customer_contracts cc\nJOIN cloud_products cp ON cp.product_id = cc.product_id\nGROUP BY cc.customer_id\nHAVING COUNT(DISTINCT cp.product_category) = (SELECT COUNT(DISTINCT product_category) FROM cloud_products)\nORDER BY cc.customer_id ASC;",
+    "editorial": "Relational division over distinct categories.",
+    "hints": [
+      "Compare `COUNT(DISTINCT cp.product_category)` to `(SELECT COUNT(DISTINCT product_category) FROM cloud_products)`."
+    ],
+    "companyTags": [
+      "Microsoft"
+    ],
+    "topicTags": [
+      "Relational Division"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO cloud_products VALUES (1,'Analytics','Synapse'),(2,'Analytics','HDInsight'),(3,'Containers','AKS'),(4,'Compute','VM'); INSERT INTO customer_contracts VALUES (1,1,1000),(1,3,2000),(1,4,1500),(2,1,500),(2,2,800),(3,1,900),(3,2,400),(3,3,700),(3,4,600);",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ],
+          [
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO cloud_products VALUES (1,'DB','PG'),(2,'Net','CDN'); INSERT INTO customer_contracts VALUES (10,1,100),(10,2,200),(11,1,50);",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id"
+        ],
+        "expectedRows": [
+          [
+            "10"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p11",
+    "title": "Supercloud Customer (Bought Every Product Category)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "EASY",
+    "description": "Find the top 2 `sender_id`s who sent the highest number of messages in **August 2024** (`sent_date >= '2024-08-01'` and `< '2024-09-01'`). Return `sender_id` and `message_count`, ordered by `message_count` descending, `sender_id` ascending.",
+    "schemaSql": "CREATE TABLE messages (message_id INT PRIMARY KEY, sender_id INT, receiver_id INT, sent_date TIMESTAMP);",
+    "schemaDisplay": "messages(message_id, sender_id, receiver_id, sent_date)",
+    "starterSql": "SELECT sender_id, COUNT(*) AS message_count FROM messages",
+    "referenceSql": "SELECT sender_id, COUNT(*) AS message_count\nFROM messages\nWHERE sent_date >= TIMESTAMP '2024-08-01 00:00:00'\n  AND sent_date < TIMESTAMP '2024-09-01 00:00:00'\nGROUP BY sender_id\nORDER BY message_count DESC, sender_id ASC\nLIMIT 2;",
+    "editorial": "Clean SARGable date filter + `GROUP BY` + `LIMIT 2`.",
+    "hints": [
+      "Filter August 2024 using half-open timestamp bounds."
+    ],
+    "companyTags": [
+      "Microsoft"
+    ],
+    "topicTags": [
+      "Date Filter",
+      "LIMIT"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO messages VALUES (1,3601,4500,'2024-08-12 08:00:00'),(2,3601,4501,'2024-08-15 09:00:00'),(3,3601,4502,'2024-08-20 10:00:00'),(4,2520,3601,'2024-08-18 11:00:00'),(5,2520,4500,'2024-08-19 12:00:00'),(6,9999,3601,'2024-08-21 13:00:00'),(7,9999,3601,'2024-07-30 13:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "sender_id",
+          "message_count"
+        ],
+        "expectedRows": [
+          [
+            "3601",
+            "3"
+          ],
+          [
+            "2520",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO messages VALUES (10,1,2,'2024-08-01 00:00:00'),(11,1,3,'2024-08-31 23:59:59'),(12,2,1,'2024-08-10 10:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "sender_id",
+          "message_count"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "2",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p12",
+    "title": "Teams Power Users (Top 2 Message Senders)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s2",
+    "sectionLabel": "Section 2.2 — Grouping, Aggregation & Relational Division",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "EASY",
+    "description": "A duplicate job listing occurs when the same `company_id` posts more than one job with the exact same `title` and `description`. Return a single column `duplicate_companies` showing the count of distinct companies that have at least one duplicate job listing.",
+    "schemaSql": "CREATE TABLE job_listings (job_id INT PRIMARY KEY, company_id INT, title VARCHAR(80), description TEXT);",
+    "schemaDisplay": "job_listings(job_id, company_id, title, description)",
+    "starterSql": "WITH dups AS (\n    SELECT company_id FROM job_listings GROUP BY company_id, title, description HAVING COUNT(*) > 1\n)\nSELECT COUNT(DISTINCT company_id) AS duplicate_companies FROM dups;",
+    "referenceSql": "WITH dups AS (\n    SELECT company_id\n    FROM job_listings\n    GROUP BY company_id, title, description\n    HAVING COUNT(*) > 1\n)\nSELECT COUNT(DISTINCT company_id) AS duplicate_companies\nFROM dups;",
+    "editorial": "Remember `COUNT(DISTINCT company_id)` in case one company posted two different duplicate titles!",
+    "hints": [
+      "Group by `(company_id, title, description)` with `HAVING COUNT(*) > 1`, then count `DISTINCT company_id`."
+    ],
+    "companyTags": [
+      "LinkedIn"
+    ],
+    "topicTags": [
+      "GROUP BY",
+      "COUNT DISTINCT"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO job_listings VALUES (1,827,'SWE','Build APIs'),(2,827,'SWE','Build APIs'),(3,827,'Data','ETL'),(4,827,'Data','ETL'),(5,345,'PM','Roadmap'),(6,123,'SDE','Java');",
+        "verifySql": "",
+        "expectedColumns": [
+          "duplicate_companies"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO job_listings VALUES (1,10,'SDE','SQL'),(2,10,'SDE','SQL'),(3,20,'PM','Docs'),(4,20,'PM','Docs');",
+        "verifySql": "",
+        "expectedColumns": [
+          "duplicate_companies"
+        ],
+        "expectedRows": [
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p13",
+    "title": "Companies With Duplicate Job Listings",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "Given `emails(email_id, user_id)` and `texts(text_id, email_id, signup_action)`, compute the activation rate (`ROUND(confirmed_users / total_users, 2) AS confirm_rate`), where a user is confirmed if their `email_id` has a matching row in `texts` with `signup_action = 'Confirmed'`. Return a single column `confirm_rate`.",
+    "schemaSql": "CREATE TABLE emails (email_id INT PRIMARY KEY, user_id INT); CREATE TABLE texts (text_id INT PRIMARY KEY, email_id INT, signup_action VARCHAR(20));",
+    "schemaDisplay": "emails(email_id, user_id)\ntexts(text_id, email_id, signup_action)",
+    "starterSql": "SELECT ROUND(1.0 * COUNT(DISTINCT t.email_id) / NULLIF(COUNT(DISTINCT e.email_id), 0), 2) AS confirm_rate\nFROM emails e",
+    "referenceSql": "SELECT ROUND(1.0 * COUNT(DISTINCT t.email_id) / NULLIF(COUNT(DISTINCT e.email_id), 0), 2) AS confirm_rate\nFROM emails e\nLEFT JOIN texts t ON t.email_id = e.email_id AND t.signup_action = 'Confirmed';",
+    "editorial": "Famous TikTok SQL trap: keep `t.signup_action = 'Confirmed'` inside the `LEFT JOIN ... ON` clause so unconfirmed users stay in the denominator!",
+    "hints": [
+      "Put `AND t.signup_action = 'Confirmed'` in `LEFT JOIN ... ON`, NOT `WHERE`!"
+    ],
+    "companyTags": [
+      "TikTok",
+      "Snapchat"
+    ],
+    "topicTags": [
+      "LEFT JOIN Trap",
+      "Integer Division"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO emails VALUES (125,7771),(236,6950),(433,1052); INSERT INTO texts VALUES (6878,125,'Confirmed'),(6920,236,'Not Confirmed'),(6994,236,'Confirmed');",
+        "verifySql": "",
+        "expectedColumns": [
+          "confirm_rate"
+        ],
+        "expectedRows": [
+          [
+            "0.67"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO emails VALUES (1,10),(2,20),(3,30),(4,40); INSERT INTO texts VALUES (10,1,'Confirmed'),(11,2,'Not Confirmed');",
+        "verifySql": "",
+        "expectedColumns": [
+          "confirm_rate"
+        ],
+        "expectedRows": [
+          [
+            "0.25"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p14",
+    "title": "User Signup Activation Rate",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM",
+    "description": "Join `activities` and `age_breakdown`. For `'send'` and `'open'` activities only, calculate per `age_bucket`: `send_perc = ROUND(100.0 * send_time / (send_time + open_time), 2)` and `open_perc = ROUND(100.0 * open_time / (send_time + open_time), 2)`. Order by `age_bucket` ascending.",
+    "schemaSql": "CREATE TABLE age_breakdown (user_id INT PRIMARY KEY, age_bucket VARCHAR(20)); CREATE TABLE activities (activity_id INT PRIMARY KEY, user_id INT, activity_type VARCHAR(20), time_spent NUMERIC(10,2));",
+    "schemaDisplay": "age_breakdown(user_id, age_bucket)\nactivities(activity_id, user_id, activity_type, time_spent)",
+    "starterSql": "SELECT ab.age_bucket FROM activities a JOIN age_breakdown ab ON ab.user_id = a.user_id",
+    "referenceSql": "SELECT ab.age_bucket,\n       ROUND(100.0 * SUM(a.time_spent) FILTER (WHERE a.activity_type = 'send') / SUM(a.time_spent), 2) AS send_perc,\n       ROUND(100.0 * SUM(a.time_spent) FILTER (WHERE a.activity_type = 'open') / SUM(a.time_spent), 2) AS open_perc\nFROM activities a\nJOIN age_breakdown ab ON ab.user_id = a.user_id\nWHERE a.activity_type IN ('send', 'open')\nGROUP BY ab.age_bucket\nORDER BY ab.age_bucket ASC;",
+    "editorial": "Filtering `WHERE activity_type IN ('send', 'open')` makes `SUM(time_spent)` the exact denominator.",
+    "hints": [
+      "Filter `activity_type IN ('send', 'open')` first (exclude `'chat'`)."
+    ],
+    "companyTags": [
+      "Snapchat"
+    ],
+    "topicTags": [
+      "Conditional Aggregation",
+      "Percentage"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO age_breakdown VALUES (123,'31-35'),(456,'26-30'),(789,'21-25'); INSERT INTO activities VALUES (1,123,'open',4.50),(2,123,'send',3.50),(3,456,'open',5.25),(4,456,'send',6.75),(5,456,'chat',10.00),(6,789,'send',2.00),(7,789,'open',6.00);",
+        "verifySql": "",
+        "expectedColumns": [
+          "age_bucket",
+          "send_perc",
+          "open_perc"
+        ],
+        "expectedRows": [
+          [
+            "21-25",
+            "25.00",
+            "75.00"
+          ],
+          [
+            "26-30",
+            "56.25",
+            "43.75"
+          ],
+          [
+            "31-35",
+            "43.75",
+            "56.25"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO age_breakdown VALUES (1,'21-25'); INSERT INTO activities VALUES (1,1,'send',3.0),(2,1,'open',7.0);",
+        "verifySql": "",
+        "expectedColumns": [
+          "age_bucket",
+          "send_perc",
+          "open_perc"
+        ],
+        "expectedRows": [
+          [
+            "21-25",
+            "30.00",
+            "70.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p15",
+    "title": "Sending vs Opening Snaps Time Breakdown by Age Bucket",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s2",
+    "sectionLabel": "Section 2.2 — Grouping, Aggregation & Relational Division",
+    "groupName": "FinTech & Banking OA Bank",
+    "difficulty": "EASY",
+    "description": "Given `monthly_cards_issued`, find each `card_name` and the difference between its highest and lowest monthly issuance (`MAX(issued_amount) - MIN(issued_amount) AS difference`), ordered by `difference` descending, `card_name` ascending.",
+    "schemaSql": "CREATE TABLE monthly_cards_issued (card_name VARCHAR(60), issued_amount INT, issue_month INT, issue_year INT);",
+    "schemaDisplay": "monthly_cards_issued(card_name, issued_amount, issue_month, issue_year)",
+    "starterSql": "SELECT card_name, MAX(issued_amount) - MIN(issued_amount) AS difference FROM monthly_cards_issued",
+    "referenceSql": "SELECT card_name, MAX(issued_amount) - MIN(issued_amount) AS difference\nFROM monthly_cards_issued\nGROUP BY card_name\nORDER BY difference DESC, card_name ASC;",
+    "editorial": "Frequently asked JPMorgan Chase SWE OA warm-up.",
+    "hints": [
+      "Group by `card_name` and compute `MAX(issued_amount) - MIN(issued_amount)`."
+    ],
+    "companyTags": [
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "GROUP BY",
+      "MIN/MAX"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO monthly_cards_issued VALUES ('Chase Freedom',55000,1,2024),('Chase Freedom',70000,2,2024),('Chase Freedom',60000,3,2024),('Chase Sapphire',170000,1,2024),('Chase Sapphire',185000,2,2024);",
+        "verifySql": "",
+        "expectedColumns": [
+          "card_name",
+          "difference"
+        ],
+        "expectedRows": [
+          [
+            "Chase Freedom",
+            "15000"
+          ],
+          [
+            "Chase Sapphire",
+            "15000"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO monthly_cards_issued VALUES ('Card A',100,1,2024),('Card A',400,2,2024),('Card B',500,1,2024);",
+        "verifySql": "",
+        "expectedColumns": [
+          "card_name",
+          "difference"
+        ],
+        "expectedRows": [
+          [
+            "Card A",
+            "300"
+          ],
+          [
+            "Card B",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p16",
+    "title": "Credit Cards Issued Monthly Spread",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "FinTech & Banking OA Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "For each `card_name` in `monthly_cards_issued`, find how many cards were issued in its **launch month** (earliest `MAKE_DATE(issue_year, issue_month, 1)`). Return `card_name` and `issued_amount`, ordered by `issued_amount` descending, `card_name` ascending.",
+    "schemaSql": "CREATE TABLE monthly_cards_issued (card_name VARCHAR(60), issued_amount INT, issue_month INT, issue_year INT);",
+    "schemaDisplay": "monthly_cards_issued(card_name, issued_amount, issue_month, issue_year)",
+    "starterSql": "WITH ranked AS (\n    SELECT card_name, issued_amount,\n           ROW_NUMBER() OVER (PARTITION BY card_name ORDER BY MAKE_DATE(issue_year, issue_month, 1) ASC) AS rn\n    FROM monthly_cards_issued\n)\nSELECT card_name, issued_amount FROM ranked",
+    "referenceSql": "WITH ranked AS (\n    SELECT card_name, issued_amount,\n           ROW_NUMBER() OVER (PARTITION BY card_name ORDER BY MAKE_DATE(issue_year, issue_month, 1) ASC) AS rn\n    FROM monthly_cards_issued\n)\nSELECT card_name, issued_amount\nFROM ranked\nWHERE rn = 1\nORDER BY issued_amount DESC, card_name ASC;",
+    "editorial": "Combines `MAKE_DATE(issue_year, issue_month, 1)` with `ROW_NUMBER() = 1` per card.",
+    "hints": [
+      "Sort each card's rows by `(issue_year ASC, issue_month ASC)` or `MAKE_DATE(issue_year, issue_month, 1)`."
+    ],
+    "companyTags": [
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "MAKE_DATE",
+      "ROW_NUMBER"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO monthly_cards_issued VALUES ('Chase Freedom',55000,1,2024),('Chase Freedom',70000,2,2024),('Chase Sapphire',170000,3,2023),('Chase Sapphire',185000,4,2023);",
+        "verifySql": "",
+        "expectedColumns": [
+          "card_name",
+          "issued_amount"
+        ],
+        "expectedRows": [
+          [
+            "Chase Sapphire",
+            "170000"
+          ],
+          [
+            "Chase Freedom",
+            "55000"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO monthly_cards_issued VALUES ('Reserve',90000,11,2023),('Reserve',120000,1,2024),('Ink',40000,2,2024);",
+        "verifySql": "",
+        "expectedColumns": [
+          "card_name",
+          "issued_amount"
+        ],
+        "expectedRows": [
+          [
+            "Reserve",
+            "90000"
+          ],
+          [
+            "Ink",
+            "40000"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p17",
+    "title": "Credit Card Launch Month Issuance Volume",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "FinTech & Banking OA Bank",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Identify repeated credit card payments made at the same `merchant_id`, with the same `credit_card_id`, for the exact same `amount`, within **10 minutes** (`<= INTERVAL '10 minutes'`) of the previous matching payment. Return a single column `payment_count` (number of repeated payments; do NOT count the initial payment).",
+    "schemaSql": "CREATE TABLE payments (txn_id INT PRIMARY KEY, merchant_id INT, credit_card_id INT, amount INT, txn_timestamp TIMESTAMP);",
+    "schemaDisplay": "payments(txn_id, merchant_id, credit_card_id, amount, txn_timestamp)",
+    "starterSql": "WITH p AS (\n    SELECT txn_timestamp,\n           LAG(txn_timestamp) OVER (PARTITION BY merchant_id, credit_card_id, amount ORDER BY txn_timestamp) AS prev_ts\n    FROM payments\n)\nSELECT COUNT(*) AS payment_count FROM p",
+    "referenceSql": "WITH p AS (\n    SELECT txn_timestamp,\n           LAG(txn_timestamp) OVER (PARTITION BY merchant_id, credit_card_id, amount ORDER BY txn_timestamp ASC) AS prev_ts\n    FROM payments\n)\nSELECT COUNT(*) AS payment_count\nFROM p\nWHERE txn_timestamp - prev_ts <= INTERVAL '10 minutes';",
+    "editorial": "Stripe's legendary fraud/idempotency SQL question! Partitioning `LAG(txn_timestamp)` by `(merchant_id, credit_card_id, amount)` finds adjacent duplicate retries cleanly in O(N log N).",
+    "hints": [
+      "Partition `LAG(txn_timestamp)` by `(merchant_id, credit_card_id, amount)` ordered by `txn_timestamp`.",
+      "Count rows where `txn_timestamp - prev_ts <= INTERVAL '10 minutes'`."
+    ],
+    "companyTags": [
+      "Stripe",
+      "PayPal",
+      "Razorpay"
+    ],
+    "topicTags": [
+      "LAG",
+      "Fraud Detection"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO payments VALUES (1,101,1,100,'2024-09-25 12:00:00'),(2,101,1,100,'2024-09-25 12:08:00'),(3,101,1,100,'2024-09-25 12:28:00'),(4,102,2,300,'2024-09-25 12:00:00'),(5,102,2,400,'2024-09-25 14:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "payment_count"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO payments VALUES (1,1,1,50,'2024-01-01 10:00:00'),(2,1,1,50,'2024-01-01 10:05:00'),(3,1,1,50,'2024-01-01 10:15:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "payment_count"
+        ],
+        "expectedRows": [
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p18",
+    "title": "Repeated Payments Within 10 Minutes",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s1",
+    "sectionLabel": "Section 3.1 — Window Fundamentals & Frames",
+    "groupName": "FinTech & Banking OA Bank",
+    "difficulty": "MEDIUM",
+    "description": "Given `account_txns(user_id, txn_date, total_amount)` (one row per user per active day), calculate each user's 3-row rolling average (`rolling_avg_3d`, rounded to 2 decimals) ordered by `txn_date ASC`. Return `user_id`, `txn_date`, and `rolling_avg_3d`, ordered by `user_id` ascending, `txn_date` ascending.",
+    "schemaSql": "CREATE TABLE account_txns (user_id INT, txn_date DATE, total_amount NUMERIC(10,2));",
+    "schemaDisplay": "account_txns(user_id, txn_date, total_amount)",
+    "starterSql": "SELECT user_id, txn_date FROM account_txns",
+    "referenceSql": "SELECT user_id, txn_date,\n       ROUND(AVG(total_amount) OVER (PARTITION BY user_id ORDER BY txn_date ASC ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS rolling_avg_3d\nFROM account_txns\nORDER BY user_id ASC, txn_date ASC;",
+    "editorial": "Goldman Sachs & Twitter/X classic window-frame problem.",
+    "hints": [
+      "Use `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` inside `AVG(total_amount) OVER (...)`."
+    ],
+    "companyTags": [
+      "Goldman Sachs",
+      "JPMorgan"
+    ],
+    "topicTags": [
+      "Rolling Average",
+      "ROWS BETWEEN"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO account_txns VALUES (111,'2024-06-01',100),(111,'2024-06-02',200),(111,'2024-06-03',300),(111,'2024-06-04',400),(222,'2024-06-01',50),(222,'2024-06-02',150);",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "txn_date",
+          "rolling_avg_3d"
+        ],
+        "expectedRows": [
+          [
+            "111",
+            "2024-06-01",
+            "100.00"
+          ],
+          [
+            "111",
+            "2024-06-02",
+            "150.00"
+          ],
+          [
+            "111",
+            "2024-06-03",
+            "200.00"
+          ],
+          [
+            "111",
+            "2024-06-04",
+            "300.00"
+          ],
+          [
+            "222",
+            "2024-06-01",
+            "50.00"
+          ],
+          [
+            "222",
+            "2024-06-02",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO account_txns VALUES (1,'2024-01-01',30),(1,'2024-01-02',60),(1,'2024-01-03',90);",
+        "verifySql": "",
+        "expectedColumns": [
+          "user_id",
+          "txn_date",
+          "rolling_avg_3d"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "2024-01-01",
+            "30.00"
+          ],
+          [
+            "1",
+            "2024-01-02",
+            "45.00"
+          ],
+          [
+            "1",
+            "2024-01-03",
+            "60.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p19",
+    "title": "3-Day Rolling Average of User Transactions",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "FinTech & Banking OA Bank",
+    "difficulty": "EASY",
+    "description": "Given `bank_txns(txn_id, account_id, txn_type, amount)` where `txn_type` is `'Deposit'` or `'Withdrawal'`, compute each `account_id`'s `final_balance` (`Deposits - Withdrawals`), ordered by `account_id` ascending.",
+    "schemaSql": "CREATE TABLE bank_txns (txn_id INT PRIMARY KEY, account_id INT, txn_type VARCHAR(20), amount NUMERIC(10,2));",
+    "schemaDisplay": "bank_txns(txn_id, account_id, txn_type, amount)",
+    "starterSql": "SELECT account_id FROM bank_txns",
+    "referenceSql": "SELECT account_id,\n       SUM(CASE WHEN txn_type = 'Deposit' THEN amount ELSE -amount END) AS final_balance\nFROM bank_txns\nGROUP BY account_id\nORDER BY account_id ASC;",
+    "editorial": "Clean signed conditional sum used across PayPal & Visa backend screens.",
+    "hints": [
+      "Use `SUM(CASE WHEN txn_type = 'Deposit' THEN amount ELSE -amount END)`."
+    ],
+    "companyTags": [
+      "PayPal",
+      "Visa"
+    ],
+    "topicTags": [
+      "CASE WHEN",
+      "SUM"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO bank_txns VALUES (1,101,'Deposit',500.00),(2,101,'Withdrawal',120.50),(3,101,'Deposit',80.00),(4,102,'Deposit',1000.00),(5,102,'Withdrawal',400.00);",
+        "verifySql": "",
+        "expectedColumns": [
+          "account_id",
+          "final_balance"
+        ],
+        "expectedRows": [
+          [
+            "101",
+            "459.50"
+          ],
+          [
+            "102",
+            "600.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO bank_txns VALUES (10,1,'Deposit',250),(11,1,'Withdrawal',250),(12,2,'Deposit',99.50);",
+        "verifySql": "",
+        "expectedColumns": [
+          "account_id",
+          "final_balance"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "0.00"
+          ],
+          [
+            "2",
+            "99.50"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p20",
+    "title": "Final Account Balance From Mixed Transaction Ledger",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "FinTech & Banking OA Bank",
+    "difficulty": "MEDIUM",
+    "description": "Given `yearly_spend(product_id, spend_year, curr_year_spend)`, compute `prev_year_spend` (`LAG(curr_year_spend)`) and `yoy_rate = ROUND(100.0 * (curr_year_spend - prev_year_spend) / NULLIF(prev_year_spend, 0), 2)` per `product_id`. Return `spend_year`, `product_id`, `curr_year_spend`, `prev_year_spend`, and `yoy_rate`, ordered by `product_id` ascending, `spend_year` ascending.",
+    "schemaSql": "CREATE TABLE yearly_spend (product_id INT, spend_year INT, curr_year_spend NUMERIC(10,2));",
+    "schemaDisplay": "yearly_spend(product_id, spend_year, curr_year_spend)",
+    "starterSql": "WITH w AS (\n    SELECT spend_year, product_id, curr_year_spend,\n           LAG(curr_year_spend) OVER (PARTITION BY product_id ORDER BY spend_year) AS prev_year_spend\n    FROM yearly_spend\n)\nSELECT spend_year, product_id, curr_year_spend, prev_year_spend FROM w",
+    "referenceSql": "WITH w AS (\n    SELECT spend_year, product_id, curr_year_spend,\n           LAG(curr_year_spend) OVER (PARTITION BY product_id ORDER BY spend_year ASC) AS prev_year_spend\n    FROM yearly_spend\n)\nSELECT spend_year, product_id, curr_year_spend, prev_year_spend,\n       ROUND(100.0 * (curr_year_spend - prev_year_spend) / NULLIF(prev_year_spend, 0), 2) AS yoy_rate\nFROM w\nORDER BY product_id ASC, spend_year ASC;",
+    "editorial": "Standard financial YoY growth pattern asked at Bloomberg, Wayfair, and JPMorgan.",
+    "hints": [
+      "Use `LAG(curr_year_spend) OVER (PARTITION BY product_id ORDER BY spend_year)`."
+    ],
+    "companyTags": [
+      "Bloomberg",
+      "Wayfair"
+    ],
+    "topicTags": [
+      "LAG",
+      "YoY Growth"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO yearly_spend VALUES (1234,2022,1500.60),(1234,2023,1000.20),(1234,2024,1246.44),(5678,2023,500.00),(5678,2024,750.00);",
+        "verifySql": "",
+        "expectedColumns": [
+          "spend_year",
+          "product_id",
+          "curr_year_spend",
+          "prev_year_spend",
+          "yoy_rate"
+        ],
+        "expectedRows": [
+          [
+            "2022",
+            "1234",
+            "1500.60",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "2023",
+            "1234",
+            "1000.20",
+            "1500.60",
+            "-33.35"
+          ],
+          [
+            "2024",
+            "1234",
+            "1246.44",
+            "1000.20",
+            "24.62"
+          ],
+          [
+            "2023",
+            "5678",
+            "500.00",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "2024",
+            "5678",
+            "750.00",
+            "500.00",
+            "50.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO yearly_spend VALUES (1,2023,200),(1,2024,250);",
+        "verifySql": "",
+        "expectedColumns": [
+          "spend_year",
+          "product_id",
+          "curr_year_spend",
+          "prev_year_spend",
+          "yoy_rate"
+        ],
+        "expectedRows": [
+          [
+            "2023",
+            "1",
+            "200.00",
+            "NULL",
+            "NULL"
+          ],
+          [
+            "2024",
+            "1",
+            "250.00",
+            "200.00",
+            "25.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p21",
+    "title": "Year-over-Year (YoY) Spend Growth Rate",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM",
+    "description": "In `payment_logs(log_id, order_id, status, logged_at)`, find all `order_id`s where a payment transitioned directly from `'FAILED'` to `'SUCCESS'` on consecutive log entries (showing successful retry recovery). Return distinct `order_id`s ordered by `order_id` ascending.",
+    "schemaSql": "CREATE TABLE payment_logs (log_id INT PRIMARY KEY, order_id INT, status VARCHAR(20), logged_at TIMESTAMP);",
+    "schemaDisplay": "payment_logs(log_id, order_id, status, logged_at)",
+    "starterSql": "WITH t AS (\n    SELECT order_id, status,\n           LAG(status) OVER (PARTITION BY order_id ORDER BY logged_at, log_id) AS prev_status\n    FROM payment_logs\n)\nSELECT DISTINCT order_id FROM t",
+    "referenceSql": "WITH t AS (\n    SELECT order_id, status,\n           LAG(status) OVER (PARTITION BY order_id ORDER BY logged_at ASC, log_id ASC) AS prev_status\n    FROM payment_logs\n)\nSELECT DISTINCT order_id\nFROM t\nWHERE prev_status = 'FAILED' AND status = 'SUCCESS'\nORDER BY order_id ASC;",
+    "editorial": "Real fintech gateway analytics query asked in Razorpay & PhonePe SDE interviews.",
+    "hints": [
+      "Partition `LAG(status)` by `order_id` ordered by `logged_at, log_id`.",
+      "Filter `prev_status = 'FAILED' AND status = 'SUCCESS'`."
+    ],
+    "companyTags": [
+      "Razorpay",
+      "PhonePe",
+      "Juspay"
+    ],
+    "topicTags": [
+      "LAG",
+      "State Transitions"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO payment_logs VALUES (1,10,'INIT','2024-03-01 10:00:00'),(2,10,'FAILED','2024-03-01 10:01:00'),(3,10,'SUCCESS','2024-03-01 10:02:00'),(4,11,'INIT','2024-03-01 11:00:00'),(5,11,'SUCCESS','2024-03-01 11:01:00'),(6,12,'FAILED','2024-03-01 12:00:00'),(7,12,'FAILED','2024-03-01 12:05:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id"
+        ],
+        "expectedRows": [
+          [
+            "10"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO payment_logs VALUES (1,50,'FAILED','2024-04-01 09:00:00'),(2,50,'SUCCESS','2024-04-01 09:01:00'),(3,51,'INIT','2024-04-01 09:00:00'),(4,51,'FAILED','2024-04-01 09:01:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "order_id"
+        ],
+        "expectedRows": [
+          [
+            "50"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p22",
+    "title": "Payment Failure-to-Success Recovery Detection",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s4",
+    "sectionLabel": "Section 2.4 — Subqueries & CTEs",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Given `merchants(merchant_id, merchant_name, referred_by)` (where root merchants have `referred_by IS NULL`), use `WITH RECURSIVE` to find each merchant's `root_referrer_id` and `hop_depth` (`0` for root merchants, `1` for direct referrals, etc.). Return `merchant_id`, `merchant_name`, `root_referrer_id`, and `hop_depth`, ordered by `hop_depth` ascending, `merchant_id` ascending.",
+    "schemaSql": "CREATE TABLE merchants (merchant_id INT PRIMARY KEY, merchant_name VARCHAR(60), referred_by INT REFERENCES merchants(merchant_id));",
+    "schemaDisplay": "merchants(merchant_id, merchant_name, referred_by)",
+    "starterSql": "WITH RECURSIVE chain AS (\n    SELECT merchant_id, merchant_name, merchant_id AS root_referrer_id, 0 AS hop_depth\n    FROM merchants WHERE referred_by IS NULL\n    -- recursive step\n)\nSELECT merchant_id, merchant_name, root_referrer_id, hop_depth FROM chain",
+    "referenceSql": "WITH RECURSIVE chain AS (\n    SELECT merchant_id, merchant_name, merchant_id AS root_referrer_id, 0 AS hop_depth\n    FROM merchants\n    WHERE referred_by IS NULL\n    UNION ALL\n    SELECT m.merchant_id, m.merchant_name, c.root_referrer_id, c.hop_depth + 1\n    FROM merchants m\n    JOIN chain c ON m.referred_by = c.merchant_id\n)\nSELECT merchant_id, merchant_name, root_referrer_id, hop_depth\nFROM chain\nORDER BY hop_depth ASC, merchant_id ASC;",
+    "editorial": "Juspay loves graph/tree traversals — `WITH RECURSIVE` propagates `root_referrer_id` and increments `hop_depth` down the referral tree!",
+    "hints": [
+      "Anchor rows where `referred_by IS NULL` with `root_referrer_id = merchant_id` and `hop_depth = 0`."
+    ],
+    "companyTags": [
+      "Juspay",
+      "PhonePe"
+    ],
+    "topicTags": [
+      "Recursive CTE",
+      "Graph Traversal"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO merchants VALUES (1,'AlphaPay',NULL),(2,'BetaMart',1),(3,'GammaFoods',2),(4,'DeltaShop',1),(5,'OmegaTech',NULL),(6,'ZetaStore',5);",
+        "verifySql": "",
+        "expectedColumns": [
+          "merchant_id",
+          "merchant_name",
+          "root_referrer_id",
+          "hop_depth"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "AlphaPay",
+            "1",
+            "0"
+          ],
+          [
+            "5",
+            "OmegaTech",
+            "5",
+            "0"
+          ],
+          [
+            "2",
+            "BetaMart",
+            "1",
+            "1"
+          ],
+          [
+            "4",
+            "DeltaShop",
+            "1",
+            "1"
+          ],
+          [
+            "6",
+            "ZetaStore",
+            "5",
+            "1"
+          ],
+          [
+            "3",
+            "GammaFoods",
+            "1",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO merchants VALUES (10,'Root',NULL),(11,'Child',10),(12,'GrandChild',11);",
+        "verifySql": "",
+        "expectedColumns": [
+          "merchant_id",
+          "merchant_name",
+          "root_referrer_id",
+          "hop_depth"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Root",
+            "10",
+            "0"
+          ],
+          [
+            "11",
+            "Child",
+            "10",
+            "1"
+          ],
+          [
+            "12",
+            "GrandChild",
+            "10",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p23",
+    "title": "Referral Network Depth & Root Referrer (Recursive CTE)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s4",
+    "sectionLabel": "Section 3.4 — Advanced SQL Interview Patterns",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM_HARD",
+    "description": "In `upi_txns(txn_id, bank_code, status)` ordered by `txn_id` per `bank_code`, detect every `bank_code` that experienced **at least 3 consecutive `'FAILED'`** transactions! Return distinct `bank_code` values ordered alphabetically.",
+    "schemaSql": "CREATE TABLE upi_txns (txn_id INT PRIMARY KEY, bank_code VARCHAR(20), status VARCHAR(20));",
+    "schemaDisplay": "upi_txns(txn_id, bank_code, status)",
+    "starterSql": "WITH w AS (\n    SELECT bank_code, status,\n           LAG(status, 1) OVER (PARTITION BY bank_code ORDER BY txn_id) AS p1,\n           LAG(status, 2) OVER (PARTITION BY bank_code ORDER BY txn_id) AS p2\n    FROM upi_txns\n)\nSELECT DISTINCT bank_code FROM w",
+    "referenceSql": "WITH w AS (\n    SELECT bank_code, status,\n           LAG(status, 1) OVER (PARTITION BY bank_code ORDER BY txn_id ASC) AS p1,\n           LAG(status, 2) OVER (PARTITION BY bank_code ORDER BY txn_id ASC) AS p2\n    FROM upi_txns\n)\nSELECT DISTINCT bank_code\nFROM w\nWHERE status = 'FAILED' AND p1 = 'FAILED' AND p2 = 'FAILED'\nORDER BY bank_code ASC;",
+    "editorial": "For exact consecutive runs of length 3, checking `status`, `LAG(..., 1)`, and `LAG(..., 2)` is clean, fast, and crystal clear in interviews!",
+    "hints": [
+      "Use `LAG(status, 1)` and `LAG(status, 2)` partitioned by `bank_code` ordered by `txn_id`."
+    ],
+    "companyTags": [
+      "PhonePe",
+      "Juspay",
+      "Razorpay"
+    ],
+    "topicTags": [
+      "LAG(n)",
+      "Consecutive Events"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO upi_txns VALUES (1,'HDFC','SUCCESS'),(2,'HDFC','FAILED'),(3,'HDFC','FAILED'),(4,'HDFC','FAILED'),(5,'ICICI','FAILED'),(6,'ICICI','SUCCESS'),(7,'ICICI','FAILED'),(8,'SBI','FAILED'),(9,'SBI','FAILED'),(10,'SBI','SUCCESS');",
+        "verifySql": "",
+        "expectedColumns": [
+          "bank_code"
+        ],
+        "expectedRows": [
+          [
+            "HDFC"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO upi_txns VALUES (1,'AXIS','FAILED'),(2,'AXIS','FAILED'),(3,'AXIS','FAILED'),(4,'AXIS','FAILED'),(5,'KOTAK','SUCCESS');",
+        "verifySql": "",
+        "expectedColumns": [
+          "bank_code"
+        ],
+        "expectedRows": [
+          [
+            "AXIS"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p24",
+    "title": "Bank Gateways With 3+ Consecutive UPI Failures",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM",
+    "description": "In `deliveries(delivery_id, customer_id, order_date, pref_delivery_date)`, an order is `'immediate'` if `order_date = pref_delivery_date`. Considering ONLY each customer's **first** order (earliest `order_date`, tie-break `delivery_id ASC`), compute the percentage of immediate first orders rounded to 2 decimal places as `immediate_pct`.",
+    "schemaSql": "CREATE TABLE deliveries (delivery_id INT PRIMARY KEY, customer_id INT, order_date DATE, pref_delivery_date DATE);",
+    "schemaDisplay": "deliveries(delivery_id, customer_id, order_date, pref_delivery_date)",
+    "starterSql": "WITH first_ord AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, delivery_id) AS rn\n    FROM deliveries\n)\nSELECT ROUND(0.0, 2) AS immediate_pct FROM first_ord",
+    "referenceSql": "WITH first_ord AS (\n    SELECT order_date, pref_delivery_date,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date ASC, delivery_id ASC) AS rn\n    FROM deliveries\n)\nSELECT ROUND(100.0 * COUNT(*) FILTER (WHERE order_date = pref_delivery_date) / NULLIF(COUNT(*), 0), 2) AS immediate_pct\nFROM first_ord\nWHERE rn = 1;",
+    "editorial": "Classic e-commerce & food-delivery OA question (Flipkart / Swiggy / DoorDash).",
+    "hints": [
+      "Pick `rn = 1` per customer first, then compute the percentage where `order_date = pref_delivery_date`."
+    ],
+    "companyTags": [
+      "Flipkart",
+      "Swiggy",
+      "Amazon"
+    ],
+    "topicTags": [
+      "ROW_NUMBER",
+      "Percentage"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO deliveries VALUES (1,1,'2024-08-01','2024-08-02'),(2,2,'2024-08-02','2024-08-02'),(3,1,'2024-08-11','2024-08-12'),(4,3,'2024-08-24','2024-08-24'),(5,3,'2024-08-21','2024-08-22'),(6,2,'2024-08-11','2024-08-13'),(7,4,'2024-08-09','2024-08-09');",
+        "verifySql": "",
+        "expectedColumns": [
+          "immediate_pct"
+        ],
+        "expectedRows": [
+          [
+            "50.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO deliveries VALUES (1,1,'2024-01-01','2024-01-01'),(2,2,'2024-01-02','2024-01-05');",
+        "verifySql": "",
+        "expectedColumns": [
+          "immediate_pct"
+        ],
+        "expectedRows": [
+          [
+            "50.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p25",
+    "title": "First Order Immediate Delivery Rate",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s3",
+    "sectionLabel": "Section 1.3 — NULL Values & Three-Valued Logic",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM",
+    "description": "Given `tree(id, p_id)` where `p_id` is the parent ID, classify every node `id` as `'Root'` (`p_id IS NULL`), `'Inner'` (has a parent AND is a parent of another node), or `'Leaf'` (has a parent and is NOT a parent of any node). Return `id` and `node_type`, ordered by `id` ascending.",
+    "schemaSql": "CREATE TABLE tree (id INT PRIMARY KEY, p_id INT);",
+    "schemaDisplay": "tree(id, p_id)",
+    "starterSql": "SELECT id,\n       CASE\n           WHEN p_id IS NULL THEN 'Root'\n           -- check Inner vs Leaf safely!\n       END AS node_type\nFROM tree",
+    "referenceSql": "SELECT t.id,\n       CASE\n           WHEN t.p_id IS NULL THEN 'Root'\n           WHEN EXISTS (SELECT 1 FROM tree c WHERE c.p_id = t.id) THEN 'Inner'\n           ELSE 'Leaf'\n       END AS node_type\nFROM tree t\nORDER BY t.id ASC;",
+    "editorial": "Oracle's famous NULL trap: writing `WHEN id NOT IN (SELECT p_id FROM tree)` fails completely because the root's `p_id` is `NULL`! Using `EXISTS` is 100% NULL-safe.",
+    "hints": [
+      "Never use `NOT IN (SELECT p_id FROM tree)` without filtering NULLs!",
+      "Use `WHEN EXISTS (SELECT 1 FROM tree c WHERE c.p_id = t.id) THEN 'Inner'`."
+    ],
+    "companyTags": [
+      "Oracle",
+      "Amazon"
+    ],
+    "topicTags": [
+      "NULL Trap",
+      "CASE WHEN",
+      "EXISTS"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO tree VALUES (1,NULL),(2,1),(3,1),(4,2),(5,2);",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "node_type"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Root"
+          ],
+          [
+            "2",
+            "Inner"
+          ],
+          [
+            "3",
+            "Leaf"
+          ],
+          [
+            "4",
+            "Leaf"
+          ],
+          [
+            "5",
+            "Leaf"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO tree VALUES (10,NULL),(20,10),(30,20);",
+        "verifySql": "",
+        "expectedColumns": [
+          "id",
+          "node_type"
+        ],
+        "expectedRows": [
+          [
+            "10",
+            "Root"
+          ],
+          [
+            "20",
+            "Inner"
+          ],
+          [
+            "30",
+            "Leaf"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p26",
+    "title": "Binary Tree Node Classification (Root / Inner / Leaf)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM",
+    "description": "Given `walmart_txns(product_id, user_id, spend, txn_date)`, find each user's **most recent** `txn_date` and count how many products (`purchase_count`) they bought on that latest date. Return `txn_date`, `user_id`, and `purchase_count`, ordered by `txn_date` ascending, `user_id` ascending.",
+    "schemaSql": "CREATE TABLE walmart_txns (product_id INT, user_id INT, spend NUMERIC(10,2), txn_date DATE);",
+    "schemaDisplay": "walmart_txns(product_id, user_id, spend, txn_date)",
+    "starterSql": "WITH r AS (\n    SELECT user_id, txn_date, product_id,\n           DENSE_RANK() OVER (PARTITION BY user_id ORDER BY txn_date DESC) AS rk\n    FROM walmart_txns\n)\nSELECT txn_date, user_id, COUNT(*) AS purchase_count FROM r",
+    "referenceSql": "WITH r AS (\n    SELECT user_id, txn_date, product_id,\n           DENSE_RANK() OVER (PARTITION BY user_id ORDER BY txn_date DESC) AS rk\n    FROM walmart_txns\n)\nSELECT txn_date, user_id, COUNT(*) AS purchase_count\nFROM r\nWHERE rk = 1\nGROUP BY txn_date, user_id\nORDER BY txn_date ASC, user_id ASC;",
+    "editorial": "Use `DENSE_RANK()` (or `RANK()`) instead of `ROW_NUMBER()` because a user buys multiple items on the exact same latest `txn_date`!",
+    "hints": [
+      "Use `DENSE_RANK() OVER (PARTITION BY user_id ORDER BY txn_date DESC) = 1` so all items from the latest date are kept."
+    ],
+    "companyTags": [
+      "Walmart"
+    ],
+    "topicTags": [
+      "DENSE_RANK",
+      "GROUP BY"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO walmart_txns VALUES (3673,123,68.90,'2024-07-08'),(9623,123,274.10,'2024-07-08'),(1467,115,19.90,'2024-07-10'),(2513,159,25.00,'2024-07-08'),(1452,159,74.50,'2024-07-10');",
+        "verifySql": "",
+        "expectedColumns": [
+          "txn_date",
+          "user_id",
+          "purchase_count"
+        ],
+        "expectedRows": [
+          [
+            "2024-07-08",
+            "123",
+            "2"
+          ],
+          [
+            "2024-07-10",
+            "115",
+            "1"
+          ],
+          [
+            "2024-07-10",
+            "159",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO walmart_txns VALUES (1,10,5.0,'2024-01-01'),(2,10,6.0,'2024-01-05'),(3,10,7.0,'2024-01-05'),(4,10,8.0,'2024-01-05');",
+        "verifySql": "",
+        "expectedColumns": [
+          "txn_date",
+          "user_id",
+          "purchase_count"
+        ],
+        "expectedRows": [
+          [
+            "2024-01-05",
+            "10",
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p27",
+    "title": "Histogram of Users' Most Recent Purchase Basket Size",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s4",
+    "sectionLabel": "Section 2.4 — Subqueries & CTEs",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Find every `customer_id` who has ever purchased `'Photoshop'`, and return their total revenue spent on **all OTHER products** (excluding `'Photoshop'`) as `other_revenue` (return `0` if they only bought Photoshop). Order by `customer_id` ascending.",
+    "schemaSql": "CREATE TABLE adobe_txns (customer_id INT, product VARCHAR(50), revenue INT);",
+    "schemaDisplay": "adobe_txns(customer_id, product, revenue)",
+    "starterSql": "SELECT customer_id FROM adobe_txns",
+    "referenceSql": "SELECT customer_id,\n       COALESCE(SUM(revenue) FILTER (WHERE product <> 'Photoshop'), 0) AS other_revenue\nFROM adobe_txns\nWHERE customer_id IN (SELECT customer_id FROM adobe_txns WHERE product = 'Photoshop')\nGROUP BY customer_id\nORDER BY customer_id ASC;",
+    "editorial": "Reported Adobe SDE interview question testing filtering + conditional sum without losing Photoshop-only buyers.",
+    "hints": [
+      "Keep customers present in `(SELECT customer_id FROM adobe_txns WHERE product = 'Photoshop')`, then sum `revenue` where `product <> 'Photoshop'`."
+    ],
+    "companyTags": [
+      "Adobe"
+    ],
+    "topicTags": [
+      "Subquery",
+      "Conditional Aggregation"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO adobe_txns VALUES (123,'Photoshop',50),(123,'Premier Pro',100),(123,'After Effects',50),(234,'Illustrator',200),(234,'Premier Pro',100),(345,'Photoshop',50);",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "other_revenue"
+        ],
+        "expectedRows": [
+          [
+            "123",
+            "150"
+          ],
+          [
+            "345",
+            "0"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO adobe_txns VALUES (1,'Photoshop',100),(1,'Acrobat',40),(2,'Acrobat',40);",
+        "verifySql": "",
+        "expectedColumns": [
+          "customer_id",
+          "other_revenue"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "40"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p28",
+    "title": "Adobe Creative Cloud Cross-Sell Revenue",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch1-s2",
+    "sectionLabel": "Section 1.2 — Filtering, Dates & Strings",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Group `tax_filers` into three `score_band`s (`'0-200'`, `'201-400'`, `'401+'`) and return `score_band` and `filer_count` for every band that appears, ordered by `score_band` ascending.",
+    "schemaSql": "CREATE TABLE tax_filers (filer_id INT PRIMARY KEY, score INT);",
+    "schemaDisplay": "tax_filers(filer_id, score)",
+    "starterSql": "SELECT CASE WHEN score <= 200 THEN '0-200' WHEN score <= 400 THEN '201-400' ELSE '401+' END AS score_band, COUNT(*) AS filer_count FROM tax_filers",
+    "referenceSql": "SELECT CASE\n           WHEN score <= 200 THEN '0-200'\n           WHEN score <= 400 THEN '201-400'\n           ELSE '401+'\n       END AS score_band,\n       COUNT(*) AS filer_count\nFROM tax_filers\nGROUP BY 1\nORDER BY score_band ASC;",
+    "editorial": "Intuit's classic range-bucketing query.",
+    "hints": [
+      "Use `CASE WHEN` and `GROUP BY 1`."
+    ],
+    "companyTags": [
+      "Intuit"
+    ],
+    "topicTags": [
+      "CASE WHEN",
+      "Bucketing"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO tax_filers VALUES (1,120),(2,200),(3,250),(4,399),(5,400),(6,401),(7,550);",
+        "verifySql": "",
+        "expectedColumns": [
+          "score_band",
+          "filer_count"
+        ],
+        "expectedRows": [
+          [
+            "0-200",
+            "2"
+          ],
+          [
+            "201-400",
+            "3"
+          ],
+          [
+            "401+",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO tax_filers VALUES (1,50),(2,500),(3,600);",
+        "verifySql": "",
+        "expectedColumns": [
+          "score_band",
+          "filer_count"
+        ],
+        "expectedRows": [
+          [
+            "0-200",
+            "1"
+          ],
+          [
+            "401+",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p29",
+    "title": "User Score Range Distribution (Zero-Safe Buckets)",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM",
+    "description": "Given `sprints(team_id, sprint_num, points_completed)`, find all `team_id`s whose `points_completed` strictly increased in **every** sprint compared to the previous sprint (require at least 2 sprints). Order by `team_id` ascending.",
+    "schemaSql": "CREATE TABLE sprints (team_id INT, sprint_num INT, points_completed INT, PRIMARY KEY (team_id, sprint_num));",
+    "schemaDisplay": "sprints(team_id, sprint_num, points_completed)",
+    "starterSql": "WITH w AS (\n    SELECT team_id, points_completed,\n           LAG(points_completed) OVER (PARTITION BY team_id ORDER BY sprint_num) AS prev_pts\n    FROM sprints\n)\nSELECT team_id FROM w",
+    "referenceSql": "WITH w AS (\n    SELECT team_id, points_completed,\n           LAG(points_completed) OVER (PARTITION BY team_id ORDER BY sprint_num ASC) AS prev_pts\n    FROM sprints\n)\nSELECT team_id\nFROM w\nGROUP BY team_id\nHAVING COUNT(*) >= 2\n   AND BOOL_AND(prev_pts IS NULL OR points_completed > prev_pts)\nORDER BY team_id ASC;",
+    "editorial": "`BOOL_AND(prev_pts IS NULL OR points_completed > prev_pts)` verifies a monotonic strictly increasing sequence per group in one crisp line!",
+    "hints": [
+      "Use `LAG(points_completed)` per `team_id`, then `HAVING COUNT(*) >= 2 AND BOOL_AND(prev_pts IS NULL OR points_completed > prev_pts)`."
+    ],
+    "companyTags": [
+      "Atlassian"
+    ],
+    "topicTags": [
+      "LAG",
+      "BOOL_AND"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO sprints VALUES (1,1,20),(1,2,25),(1,3,32),(2,1,30),(2,2,28),(2,3,35),(3,1,15),(4,1,10),(4,2,10);",
+        "verifySql": "",
+        "expectedColumns": [
+          "team_id"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO sprints VALUES (10,1,5),(10,2,8),(10,3,12),(11,1,10),(11,2,9);",
+        "verifySql": "",
+        "expectedColumns": [
+          "team_id"
+        ],
+        "expectedRows": [
+          [
+            "10"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p30",
+    "title": "Engineering Teams With Strictly Increasing Sprint Velocity",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch2-s1",
+    "sectionLabel": "Section 2.1 — Joins & Anti-Join Patterns",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM",
+    "description": "Find all managers (`manager_id`, `manager_name`, `manager_salary`, `team_avg_salary` rounded to 2 decimals) whose own salary is strictly less than the average salary of their direct reports. Order by `manager_id` ascending.",
+    "schemaSql": "CREATE TABLE staff (emp_id INT PRIMARY KEY, emp_name VARCHAR(60), manager_id INT, salary NUMERIC(10,2));",
+    "schemaDisplay": "staff(emp_id, emp_name, manager_id, salary)",
+    "starterSql": "SELECT m.emp_id AS manager_id, m.emp_name AS manager_name, m.salary AS manager_salary FROM staff m",
+    "referenceSql": "SELECT m.emp_id AS manager_id, m.emp_name AS manager_name, m.salary AS manager_salary,\n       ROUND(AVG(e.salary), 2) AS team_avg_salary\nFROM staff m\nJOIN staff e ON e.manager_id = m.emp_id\nGROUP BY m.emp_id, m.emp_name, m.salary\nHAVING m.salary < AVG(e.salary)\nORDER BY m.emp_id ASC;",
+    "editorial": "Frequently asked in Infosys Specialist Programmer, HashedIn, and Amazon SDE-1 interviews.",
+    "hints": [
+      "Self-join `staff m` with `staff e` on `e.manager_id = m.emp_id`, group by manager, and check `HAVING m.salary < AVG(e.salary)`."
+    ],
+    "companyTags": [
+      "Infosys",
+      "HashedIn",
+      "Amazon"
+    ],
+    "topicTags": [
+      "Self-Join",
+      "HAVING"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO staff VALUES (1,'VP',NULL,150000),(2,'MgrA',1,90000),(3,'Dev1',2,100000),(4,'Dev2',2,95000),(5,'MgrB',1,120000),(6,'Dev3',5,80000);",
+        "verifySql": "",
+        "expectedColumns": [
+          "manager_id",
+          "manager_name",
+          "manager_salary",
+          "team_avg_salary"
+        ],
+        "expectedRows": [
+          [
+            "2",
+            "MgrA",
+            "90000.00",
+            "97500.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO staff VALUES (1,'Boss',NULL,100),(2,'Emp1',1,110),(3,'Emp2',1,120);",
+        "verifySql": "",
+        "expectedColumns": [
+          "manager_id",
+          "manager_name",
+          "manager_salary",
+          "team_avg_salary"
+        ],
+        "expectedRows": [
+          [
+            "1",
+            "Boss",
+            "100.00",
+            "115.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p31",
+    "title": "Managers Earning Less Than Their Direct Reports' Average",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch4-s3",
+    "sectionLabel": "Section 4.3 — Production Schema Design",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "Given `subscriptions(sub_id, customer_id, plan, monthly_fee, start_date, end_date)` where `end_date IS NULL` means still active, compute the total MRR (`SUM(monthly_fee) AS mrr`) and `active_subs` (`COUNT(*)`) per `plan` that were active on `'2024-06-15'` (`start_date <= '2024-06-15' AND (end_date IS NULL OR end_date >= '2024-06-15')`). Order by `mrr` descending, `plan` ascending.",
+    "schemaSql": "CREATE TABLE subscriptions (sub_id INT PRIMARY KEY, customer_id INT, plan VARCHAR(20), monthly_fee NUMERIC(10,2), start_date DATE, end_date DATE);",
+    "schemaDisplay": "subscriptions(sub_id, customer_id, plan, monthly_fee, start_date, end_date)",
+    "starterSql": "SELECT plan, COUNT(*) AS active_subs, SUM(monthly_fee) AS mrr FROM subscriptions",
+    "referenceSql": "SELECT plan, COUNT(*) AS active_subs, SUM(monthly_fee) AS mrr\nFROM subscriptions\nWHERE start_date <= DATE '2024-06-15'\n  AND (end_date IS NULL OR end_date >= DATE '2024-06-15')\nGROUP BY plan\nORDER BY mrr DESC, plan ASC;",
+    "editorial": "SaaS subscription billing SQL pattern directly from ChargeBee interviews.",
+    "hints": [
+      "Remember `end_date IS NULL` represents an ongoing active subscription!"
+    ],
+    "companyTags": [
+      "ChargeBee",
+      "Stripe"
+    ],
+    "topicTags": [
+      "Date Range",
+      "IS NULL"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO subscriptions VALUES (1,1,'PRO',99,'2024-01-01',NULL),(2,2,'PRO',99,'2024-03-01','2024-05-31'),(3,3,'ENTERPRISE',499,'2024-02-01','2024-07-01'),(4,4,'STARTER',29,'2024-07-01',NULL),(5,5,'PRO',99,'2024-06-15',NULL);",
+        "verifySql": "",
+        "expectedColumns": [
+          "plan",
+          "active_subs",
+          "mrr"
+        ],
+        "expectedRows": [
+          [
+            "ENTERPRISE",
+            "1",
+            "499.00"
+          ],
+          [
+            "PRO",
+            "2",
+            "198.00"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO subscriptions VALUES (10,1,'PRO',100,'2024-06-01',NULL),(11,2,'PRO',100,'2024-06-10','2024-06-14');",
+        "verifySql": "",
+        "expectedColumns": [
+          "plan",
+          "active_subs",
+          "mrr"
+        ],
+        "expectedRows": [
+          [
+            "PRO",
+            "1",
+            "100.00"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p32",
+    "title": "SaaS Active Subscriptions on a Target Snapshot Date",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s2",
+    "sectionLabel": "Section 3.2 — Ranking, Top-N & Deduplication",
+    "groupName": "India High-Tech & Enterprise Bank",
+    "difficulty": "MEDIUM",
+    "description": "From `food_orders(order_id, city, ordered_at)`, extract `order_hour = EXTRACT(HOUR FROM ordered_at)::INT` and find the single busiest hour per `city` (highest order count; tie-break by earliest `order_hour ASC`). Return `city`, `order_hour`, and `order_count`, ordered by `city` ascending.",
+    "schemaSql": "CREATE TABLE food_orders (order_id INT PRIMARY KEY, city VARCHAR(40), ordered_at TIMESTAMP);",
+    "schemaDisplay": "food_orders(order_id, city, ordered_at)",
+    "starterSql": "WITH h AS (\n    SELECT city, EXTRACT(HOUR FROM ordered_at)::INT AS order_hour, COUNT(*) AS order_count\n    FROM food_orders GROUP BY city, EXTRACT(HOUR FROM ordered_at)\n), r AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY city ORDER BY order_count DESC, order_hour ASC) AS rn FROM h\n)\nSELECT city, order_hour, order_count FROM r",
+    "referenceSql": "WITH h AS (\n    SELECT city, EXTRACT(HOUR FROM ordered_at)::INT AS order_hour, COUNT(*) AS order_count\n    FROM food_orders\n    GROUP BY city, EXTRACT(HOUR FROM ordered_at)\n), r AS (\n    SELECT city, order_hour, order_count,\n           ROW_NUMBER() OVER (PARTITION BY city ORDER BY order_count DESC, order_hour ASC) AS rn\n    FROM h\n)\nSELECT city, order_hour, order_count\nFROM r\nWHERE rn = 1\nORDER BY city ASC;",
+    "editorial": "Group by `(city, hour)` first, then pick top-1 per city with `ROW_NUMBER()`.",
+    "hints": [
+      "Extract hour with `EXTRACT(HOUR FROM ordered_at)::INT` and rank per city."
+    ],
+    "companyTags": [
+      "Swiggy",
+      "Flipkart"
+    ],
+    "topicTags": [
+      "EXTRACT",
+      "Top-1 per Group"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO food_orders VALUES (1,'Hyderabad','2024-03-01 20:10:00'),(2,'Hyderabad','2024-03-01 20:45:00'),(3,'Hyderabad','2024-03-01 13:15:00'),(4,'Bangalore','2024-03-01 13:05:00'),(5,'Bangalore','2024-03-01 13:40:00'),(6,'Bangalore','2024-03-01 21:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "city",
+          "order_hour",
+          "order_count"
+        ],
+        "expectedRows": [
+          [
+            "Bangalore",
+            "13",
+            "2"
+          ],
+          [
+            "Hyderabad",
+            "20",
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO food_orders VALUES (1,'Mumbai','2024-03-01 19:00:00'),(2,'Mumbai','2024-03-01 21:00:00');",
+        "verifySql": "",
+        "expectedColumns": [
+          "city",
+          "order_hour",
+          "order_count"
+        ],
+        "expectedRows": [
+          [
+            "Mumbai",
+            "19",
+            "1"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p33",
+    "title": "Peak Order Hour per City",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "EASY_MEDIUM",
+    "description": "In `cinema(seat_id, free)` where `free = 1` means available and `0` means occupied, find all `seat_id`s that are available AND adjacent to at least one other available seat (`seat_id - 1` or `seat_id + 1`). Order by `seat_id` ascending.",
+    "schemaSql": "CREATE TABLE cinema (seat_id INT PRIMARY KEY, free INT);",
+    "schemaDisplay": "cinema(seat_id, free)",
+    "starterSql": "WITH w AS (\n    SELECT seat_id, free,\n           LAG(free) OVER (ORDER BY seat_id) AS prev_free,\n           LEAD(free) OVER (ORDER BY seat_id) AS next_free\n    FROM cinema\n)\nSELECT seat_id FROM w",
+    "referenceSql": "WITH w AS (\n    SELECT seat_id, free,\n           LAG(free) OVER (ORDER BY seat_id ASC) AS prev_free,\n           LEAD(free) OVER (ORDER BY seat_id ASC) AS next_free\n    FROM cinema\n)\nSELECT seat_id\nFROM w\nWHERE free = 1 AND (prev_free = 1 OR next_free = 1)\nORDER BY seat_id ASC;",
+    "editorial": "Combining `LAG(free)` and `LEAD(free)` solves this in a single clean scan without self-joins!",
+    "hints": [
+      "Keep rows where `free = 1 AND (LAG(free) = 1 OR LEAD(free) = 1)`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "BookMyShow"
+    ],
+    "topicTags": [
+      "LAG",
+      "LEAD"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO cinema VALUES (1,1),(2,0),(3,1),(4,1),(5,1),(6,0),(7,1);",
+        "verifySql": "",
+        "expectedColumns": [
+          "seat_id"
+        ],
+        "expectedRows": [
+          [
+            "3"
+          ],
+          [
+            "4"
+          ],
+          [
+            "5"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO cinema VALUES (1,1),(2,1),(3,0),(4,1);",
+        "verifySql": "",
+        "expectedColumns": [
+          "seat_id"
+        ],
+        "expectedRows": [
+          [
+            "1"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p34",
+    "title": "Consecutive Available Cinema Seats",
+    "orderIndex": 0
+  },
+  {
+    "sectionId": "ch3-s3",
+    "sectionLabel": "Section 3.3 — Offset & Boundary Functions",
+    "groupName": "FAANG & Global Tech SWE Bank",
+    "difficulty": "MEDIUM_HARD",
+    "description": "Given `server_utilization(server_id, status_time, session_status)` where each `'start'` is followed chronologically by its matching `'stop'` for the same `server_id`, compute the total combined uptime across ALL servers in **completed full days** (`FLOOR(SUM(EXTRACT(EPOCH FROM (stop_time - start_time))) / 86400)::INT AS total_uptime_days`).",
+    "schemaSql": "CREATE TABLE server_utilization (server_id INT, status_time TIMESTAMP, session_status VARCHAR(10));",
+    "schemaDisplay": "server_utilization(server_id, status_time, session_status)",
+    "starterSql": "WITH paired AS (\n    SELECT server_id, session_status, status_time AS start_time,\n           LEAD(status_time) OVER (PARTITION BY server_id ORDER BY status_time) AS stop_time\n    FROM server_utilization\n)\nSELECT 0 AS total_uptime_days FROM paired",
+    "referenceSql": "WITH paired AS (\n    SELECT server_id, session_status, status_time AS start_time,\n           LEAD(status_time) OVER (PARTITION BY server_id ORDER BY status_time ASC) AS stop_time\n    FROM server_utilization\n)\nSELECT FLOOR(SUM(EXTRACT(EPOCH FROM (stop_time - start_time))) / 86400)::INT AS total_uptime_days\nFROM paired\nWHERE session_status = 'start' AND stop_time IS NOT NULL;",
+    "editorial": "Classic AWS/GCP fleet utilization problem: `LEAD(status_time)` pairs every `'start'` event with its matching `'stop'` event, then `EXTRACT(EPOCH ...)` sums exact seconds before converting to full days!",
+    "hints": [
+      "Use `LEAD(status_time) OVER (PARTITION BY server_id ORDER BY status_time)` and filter `WHERE session_status = 'start'`."
+    ],
+    "companyTags": [
+      "Amazon",
+      "Google"
+    ],
+    "topicTags": [
+      "LEAD",
+      "EXTRACT EPOCH"
+    ],
+    "allowDml": false,
+    "testCases": [
+      {
+        "index": 1,
+        "name": "Test 1",
+        "hidden": false,
+        "seedSql": "INSERT INTO server_utilization VALUES (1,'2024-08-02 10:00:00','start'),(1,'2024-08-04 10:00:00','stop'),(2,'2024-08-17 10:00:00','start'),(2,'2024-08-24 10:00:00','stop');",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_uptime_days"
+        ],
+        "expectedRows": [
+          [
+            "9"
+          ]
+        ],
+        "orderSensitive": true
+      },
+      {
+        "index": 2,
+        "name": "Test 2",
+        "hidden": true,
+        "seedSql": "INSERT INTO server_utilization VALUES (1,'2024-01-01 00:00:00','start'),(1,'2024-01-02 12:00:00','stop'),(2,'2024-01-05 00:00:00','start'),(2,'2024-01-06 18:00:00','stop');",
+        "verifySql": "",
+        "expectedColumns": [
+          "total_uptime_days"
+        ],
+        "expectedRows": [
+          [
+            "3"
+          ]
+        ],
+        "orderSensitive": true
+      }
+    ],
+    "solved": false,
+    "id": "ch7-p35",
+    "title": "Cloud Server Fleet Total Uptime in Full Days",
+    "orderIndex": 0
+  }
+]

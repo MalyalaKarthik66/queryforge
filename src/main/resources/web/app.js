@@ -174,9 +174,21 @@ function navigate(hashPath) {
 }
 
 function setActiveNav(routeName) {
-    document.querySelectorAll("#mainNav .nav-link").forEach(a => {
+    document.querySelectorAll("#mainNav .nav-link, #mobileNavDrawer .mobile-nav-link").forEach(a => {
         a.classList.toggle("active", a.dataset.route === routeName);
     });
+}
+
+function toggleMobileNav() {
+    document.getElementById("mobileNavDrawer")?.classList.toggle("hidden");
+}
+
+function closeMobileNav() {
+    document.getElementById("mobileNavDrawer")?.classList.add("hidden");
+}
+
+function isMobileViewport() {
+    return window.innerWidth <= 960;
 }
 
 function stopBackgroundTimers() {
@@ -192,6 +204,7 @@ function stopBackgroundTimers() {
 
 async function handleRoute() {
     stopBackgroundTimers();
+    closeMobileNav();
     const raw = (window.location.hash || "#home").replace(/^#/, "");
     const parts = raw.split("/").filter(Boolean);
     const root = parts[0] || "home";
@@ -604,8 +617,8 @@ async function renderChapterWorkspace(chapterId, itemType, itemId) {
     let ch = state.currentChapter;
 
     if (!isSameMountedChapter) {
-        // Fresh chapter entry: ALWAYS open sidebar & collapse all problem groups by default!
-        state.sidebarCollapsed = false;
+        // Desktop: always open sidebar by default; Mobile: start closed as slide-over drawer so content is full-screen
+        state.sidebarCollapsed = isMobileViewport();
         state.collapsedGroups = {};
         ch = await api(`/api/chapters/${chapterId}`);
         state.currentChapter = ch;
@@ -643,9 +656,11 @@ async function renderChapterWorkspace(chapterId, itemType, itemId) {
     if (!isSameMountedChapter) {
         // Mount shell + sidebar ONCE for this chapter
         const root = document.getElementById("appRoot");
+        const startCollapsed = state.sidebarCollapsed;
         root.innerHTML = `
-            <div class="workspace-shell" id="workspaceShell">
-                <aside class="chapter-sidebar" id="chapterSidebar">
+            <div class="workspace-shell ${startCollapsed ? 'sidebar-is-collapsed' : ''}" id="workspaceShell">
+                <div class="sidebar-backdrop ${!startCollapsed ? 'visible' : ''}" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+                <aside class="chapter-sidebar ${startCollapsed ? 'collapsed' : ''}" id="chapterSidebar">
                     <div class="sidebar-header">
                         <div class="sidebar-title-row">
                             <div class="sidebar-chapter-title">${escapeHtml(ch.title)}</div>
@@ -666,7 +681,7 @@ async function renderChapterWorkspace(chapterId, itemType, itemId) {
                 <div class="workspace-main">
                     <div class="workspace-topbar">
                         <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-                            <button class="sidebar-toggle-btn sidebar-reopen-btn" id="sidebarReopenBtn"
+                            <button class="sidebar-toggle-btn sidebar-reopen-btn ${startCollapsed ? 'visible' : ''}" id="sidebarReopenBtn"
                                     onclick="toggleSidebar()" title="Open Chapter Sidebar">&raquo;</button>
                             ${ch.prevChapter
                                 ? `<span class="ws-link" onclick="navigate('chapter/${ch.prevChapter.id}')">&larr; ${escapeHtml(ch.prevChapter.title)}</span>`
@@ -694,6 +709,10 @@ async function renderChapterWorkspace(chapterId, itemType, itemId) {
         // SAME CHAPTER: Do NOT touch #sidebarScroll DOM or scrollTop!
         // Only flip the active highlight + emerald dot in place!
         updateSidebarActiveHighlight(itemType, itemId);
+        // On mobile/tablet, auto-close slide-over drawer when user picks an item
+        if (isMobileViewport() && !state.sidebarCollapsed) {
+            toggleSidebar();
+        }
     }
 
     // When navigating to a problem via Next/Prev arrows, auto-expand its parent group if collapsed
@@ -734,9 +753,11 @@ function toggleSidebar() {
     const shell = document.getElementById("workspaceShell");
     const sb = document.getElementById("chapterSidebar");
     const reopenBtn = document.getElementById("sidebarReopenBtn");
+    const backdrop = document.getElementById("sidebarBackdrop");
     if (shell) shell.classList.toggle("sidebar-is-collapsed", state.sidebarCollapsed);
     if (sb) sb.classList.toggle("collapsed", state.sidebarCollapsed);
     if (reopenBtn) reopenBtn.classList.toggle("visible", state.sidebarCollapsed);
+    if (backdrop) backdrop.classList.toggle("visible", !state.sidebarCollapsed);
 }
 
 function updateSidebarActiveHighlight(itemType, itemId) {
@@ -925,7 +946,12 @@ async function loadAndRenderProblemSplitView(problemId, contestId) {
     const initialSql = (p.savedSql && p.savedSql.trim().length > 0) ? p.savedSql : (p.starterSql || "");
 
     targetContainer.innerHTML = `
-        <div class="split-view">
+        <div class="split-view" id="problemSplitView" data-mobile-pane="problem">
+            <!-- Mobile/Tablet Full-Screen Pane Switcher -->
+            <div class="mobile-pane-switcher">
+                <button class="mobile-pane-btn active" id="mobBtnProblem" onclick="switchMobileProblemPane('problem')">&#128196; Problem</button>
+                <button class="mobile-pane-btn" id="mobBtnCode" onclick="switchMobileProblemPane('code')">&lt;/&gt; Code &amp; Output</button>
+            </div>
             <!-- LEFT PANE -->
             <div class="problem-left">
                 <div class="problem-tabs">
@@ -987,6 +1013,13 @@ async function loadAndRenderProblemSplitView(problemId, contestId) {
     wireSyntaxEditor("sqlEditor", "sqlHighlightLayer", "sqlLineNumbers", (shiftKey) => {
         executeProblemSql(shiftKey, contestId || null);
     });
+}
+
+function switchMobileProblemPane(pane) {
+    const split = document.getElementById("problemSplitView");
+    if (split) split.setAttribute("data-mobile-pane", pane);
+    document.getElementById("mobBtnProblem")?.classList.toggle("active", pane === "problem");
+    document.getElementById("mobBtnCode")?.classList.toggle("active", pane === "code");
 }
 
 function renderProblemDescriptionHtml(p) {

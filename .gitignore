@@ -10,3 +10,6 @@ data/
 Reports/images of mentorpick/
 Reports/images of mentorpick.zip
 
+
+.vercel
+.env*

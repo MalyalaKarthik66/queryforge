@@ -1,0 +1,23 @@
+# Multi-stage OCI Container Image for Vercel Functions (Core Java 21 + PostgreSQL JDBC)
+FROM maven:3.9-eclipse-temurin-21-alpine AS builder
+
+WORKDIR /build
+COPY pom.xml .
+COPY src ./src
+
+# Compile Java classes and copy runtime dependencies; strip local embedded-postgres binaries
+# so the cloud container stays lean and connects directly to Neon Postgres via DATABASE_URL.
+RUN mvn -q compile dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib \
+    && rm -f target/lib/embedded-postgres-binaries-*.jar
+
+FROM eclipse-temurin:21-jre-alpine
+
+WORKDIR /app
+COPY --from=builder /build/target/classes /app/classes
+COPY --from=builder /build/target/lib /app/lib
+COPY Reports /app/Reports
+
+ENV PORT=80
+EXPOSE 80
+
+CMD ["java", "-XX:+UseSerialGC", "-Xmx512m", "-cp", "/app/classes:/app/lib/*", "com.queryforge.Main"]

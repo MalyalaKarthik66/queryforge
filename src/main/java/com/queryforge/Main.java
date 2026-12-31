@@ -61,7 +61,8 @@ public class Main {
 
             // 5. Create Core Java HttpServer with a multithreaded ExecutorService
             int port = config.getServerPort();
-            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+            String bindHost = config.getBindHost();
+            HttpServer server = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
             ExecutorService threadPool = Executors.newFixedThreadPool(8);
             server.setExecutor(threadPool);
 
@@ -74,6 +75,13 @@ public class Main {
                     contentLoader, progressDao, submissionDao, timetableService);
             PlaygroundApiHandler playgroundHandler = new PlaygroundApiHandler(sandboxService);
 
+            server.createContext("/api/health", exchange -> {
+                byte[] ok = "{\"status\":\"ok\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+                exchange.sendResponseHeaders(200, ok.length);
+                try (var os = exchange.getResponseBody()) { os.write(ok); }
+                exchange.close();
+            });
             server.createContext("/api/syllabus", courseHandler);
             server.createContext("/api/chapters", courseHandler);
             server.createContext("/api/sections", courseHandler);

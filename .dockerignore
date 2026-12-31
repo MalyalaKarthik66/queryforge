@@ -1,0 +1,6 @@
+target/
+data/
+.git/
+*.log
+Reports/images of mentorpick/
+Reports/images of mentorpick.zip

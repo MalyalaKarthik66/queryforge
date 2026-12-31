@@ -34,8 +34,22 @@
                 <span class="dot-emerald"></span>
                 <span id="topProgressText">0 / 320 (0%)</span>
             </div>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileNav()" aria-label="Menu">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
         </div>
     </header>
+
+    <!-- Mobile Slide-Down Navigation Drawer (visible <= 860px) -->
+    <nav class="mobile-nav-drawer hidden" id="mobileNavDrawer">
+        <a href="#home" data-route="home" class="mobile-nav-link" onclick="closeMobileNav()">Home</a>
+        <a href="#course" data-route="course" class="mobile-nav-link" onclick="closeMobileNav()">SQL Course</a>
+        <a href="#problems" data-route="problems" class="mobile-nav-link" onclick="closeMobileNav()">Problems</a>
+        <a href="#contests" data-route="contests" class="mobile-nav-link" onclick="closeMobileNav()">Contests</a>
+        <a href="#code" data-route="code" class="mobile-nav-link" onclick="closeMobileNav()">Code (SQL Compiler)</a>
+        <a href="#submissions" data-route="submissions" class="mobile-nav-link" onclick="closeMobileNav()">Submissions</a>
+        <button class="mobile-nav-link mobile-nav-btn" onclick="closeMobileNav(); openTimetableModal();">30-Day Timetable</button>
+    </nav>
 
     <!-- Main Dynamic Application Container -->
     <main id="appRoot" class="app-root">
